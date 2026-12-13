@@ -12,7 +12,8 @@ abstract class TimerEvent extends Equatable {
 class StartTimerEvent extends TimerEvent {
   final Duration duration;
 
-  const StartTimerEvent(this.duration);
+  final DateTime? deadline;
+  const StartTimerEvent(this.duration, {this.deadline});
 
   @override
   List<Object> get props => [duration];
@@ -20,12 +21,7 @@ class StartTimerEvent extends TimerEvent {
 
 /// Tick del timer (cada segundo)
 class TimerTickEvent extends TimerEvent {
-  final Duration remaining;
-
-  const TimerTickEvent(this.remaining);
-
-  @override
-  List<Object> get props => [remaining];
+  const TimerTickEvent();
 }
 
 /// Pausar el timer
@@ -41,9 +37,4 @@ class ResumeTimerEvent extends TimerEvent {
 /// Detener el timer
 class StopTimerEvent extends TimerEvent {
   const StopTimerEvent();
-}
-
-/// Timer completado
-class TimerCompletedEvent extends TimerEvent {
-  const TimerCompletedEvent();
 }

@@ -98,7 +98,7 @@ class AlarmScheduler(private val context: Context) {
     /**
      * Cancela la alarma programada.
      */
-    fun cancelAlarm() {
+    fun cancelAlarm(): Boolean {
         try {
             // Debe coincidir con el PendingIntent.getBroadcast() usado en scheduleAlarm
             val intent = Intent(context, AlarmReceiver::class.java).apply {
@@ -115,9 +115,10 @@ class AlarmScheduler(private val context: Context) {
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
 
-            Log.d(TAG, "Alarm cancelled")
+            return true
         } catch (e: Exception) {
             Log.e(TAG, "Error cancelling alarm: ${e.message}")
+            return false
         }
     }
     

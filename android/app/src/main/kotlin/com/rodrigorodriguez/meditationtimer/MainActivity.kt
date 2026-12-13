@@ -23,7 +23,6 @@ class MainActivity : FlutterActivity() {
     private lateinit var alarmScheduler: AlarmScheduler
     private var methodChannel: MethodChannel? = null
     private var pendingAlarmSoundId: String? = null
-    private var hasRequestedOverlayPermission = false
     private var flutterReady = false
     
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -138,74 +137,6 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /**
-     * Verifica que USE_FULL_SCREEN_INTENT está concedido.
-     * En Android 14+ (API 34+), este permiso NO es auto-granted.
-     * Sin él, fullScreenIntent en la notificación es ignorado silenciosamente.
-     * 
-     * También verifica SYSTEM_ALERT_WINDOW que Samsung necesita para
-     * mostrar fullScreenIntent con pantalla encendida.
-     */
-    private fun ensureFullScreenIntentPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { // API 34+
-            val nm = getSystemService(NotificationManager::class.java)
-            val canUse = nm.canUseFullScreenIntent()
-            Log.d(TAG, "canUseFullScreenIntent() = $canUse")
-            if (!canUse) {
-                Log.w(TAG, "⚠️ USE_FULL_SCREEN_INTENT NOT granted! Opening settings...")
-                try {
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                        Uri.parse("package:$packageName")
-                    )
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error opening fullscreen intent settings: ${e.message}")
-                }
-            }
-        }
-
-        // Samsung necesita SYSTEM_ALERT_WINDOW para fullScreenIntent con pantalla ON
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val canDraw = Settings.canDrawOverlays(this)
-            Log.d(TAG, "canDrawOverlays() = $canDraw")
-            if (!canDraw) {
-                Log.w(TAG, "⚠️ SYSTEM_ALERT_WINDOW NOT granted! Opening settings...")
-                try {
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:$packageName")
-                    )
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error opening overlay settings: ${e.message}")
-                }
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        Log.d(TAG, "=== onResume === pendingAlarmSoundId=$pendingAlarmSoundId, methodChannel=${methodChannel != null}")
-        
-        // Solicitar permisos de pantalla completa y overlay DESPUÉS de que
-        // Flutter esté inicializado, y solo UNA VEZ por sesión de app.
-        if (!hasRequestedOverlayPermission) {
-            hasRequestedOverlayPermission = true
-            // Pequeño delay para que Flutter termine de inicializarse
-            android.os.Handler(mainLooper).postDelayed({
-                ensureFullScreenIntentPermission()
-            }, 1500)
-        }
-    }
-    
-    override fun onPause() {
-        super.onPause()
-        Log.d(TAG, "=== onPause ===")
-    }
-    
     override fun onDestroy() {
         Log.d(TAG, "=== onDestroy ===")
         super.onDestroy()
@@ -230,16 +161,27 @@ class MainActivity : FlutterActivity() {
                         result.success(success)
                     }
                     "cancelAlarm" -> {
-                        alarmScheduler.cancelAlarm()
+                        val cancelled = alarmScheduler.cancelAlarm()
                         // Cancelar notificación de alarma
                         val nm = getSystemService(NotificationManager::class.java)
                         nm.cancel(AlarmReceiver.NOTIFICATION_ID)
-                        result.success(true)
+                        result.success(cancelled)
                     }
                     "cancelAlarmNotification" -> {
                         Log.d(TAG, "cancelAlarmNotification called from Flutter")
                         val nmService = getSystemService(NotificationManager::class.java)
                         nmService.cancel(AlarmReceiver.NOTIFICATION_ID)
+                        result.success(true)
+                    }
+                    "canUseFullScreen" -> {
+                        result.success(Build.VERSION.SDK_INT < 34 ||
+                            getSystemService(NotificationManager::class.java).canUseFullScreenIntent())
+                    }
+                    "openFullScreenSettings" -> {
+                        if (Build.VERSION.SDK_INT >= 34) {
+                            startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                Uri.parse("package:$packageName")))
+                        }
                         result.success(true)
                     }
                     "canScheduleExactAlarms" -> {

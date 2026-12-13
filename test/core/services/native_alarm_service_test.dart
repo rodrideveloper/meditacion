@@ -8,6 +8,20 @@ void main() {
   const channel = MethodChannel('com.rodrigorodriguez.meditationtimer/alarm');
   final service = NativeAlarmService();
 
+  test('cancellation requires an explicit native acknowledgement', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => false);
+    expect(await service.cancelAlarm(), isFalse);
+    messenger.setMockMethodCallHandler(
+      channel,
+      (_) async => throw PlatformException(code: 'failed'),
+    );
+    expect(await service.cancelAlarm(), isFalse);
+    messenger.setMockMethodCallHandler(channel, (_) async => true);
+    expect(await service.cancelAlarm(), isTrue);
+  });
+
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);

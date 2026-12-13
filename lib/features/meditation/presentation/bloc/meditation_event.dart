@@ -53,16 +53,6 @@ class StartMeditationEvent extends MeditationEvent {
   const StartMeditationEvent();
 }
 
-/// Cancelar meditación
-class CancelMeditationEvent extends MeditationEvent {
-  const CancelMeditationEvent();
-}
-
-/// Meditación completada (alarma sonó)
-class MeditationCompletedEvent extends MeditationEvent {
-  const MeditationCompletedEvent();
-}
-
 /// Resetear estado
 class ResetMeditationEvent extends MeditationEvent {
   const ResetMeditationEvent();

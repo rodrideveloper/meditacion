@@ -1,9 +1,12 @@
+import 'dart:io';
+import 'package:permission_handler/permission_handler.dart';
+import '../../../../core/services/native_alarm_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/l10n/app_strings.dart';
-import '../../../../core/services/review_service.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/attention_thread.dart';
 import '../bloc/meditation_bloc.dart';
@@ -59,8 +62,71 @@ class _HomeShellState extends State<_HomeShell> {
   );
 }
 
-class _PracticePage extends StatelessWidget {
+class _PracticePage extends StatefulWidget {
   const _PracticePage();
+  @override
+  State<_PracticePage> createState() => _PracticeState();
+}
+
+class _PracticeState extends State<_PracticePage> {
+  bool _starting = false;
+  Future<void> _start(MeditationBloc bloc) async {
+    if (_starting) return;
+    _starting = true;
+    try {
+      if (Platform.isAndroid) {
+        final alarm = getIt<NativeAlarmService>();
+        final notification = await Permission.notification.status;
+        final exact = await alarm.canScheduleExactAlarms();
+        final full = await alarm.canUseFullScreen();
+        if (!mounted) return;
+        if (!notification.isGranted || !exact || !full) {
+          final s = S.of(context);
+          final proceed = await showDialog<bool>(
+            context: context,
+            builder: (dialog) => AlertDialog(
+              content: Text(s.alarmPermission),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialog, false),
+                  child: Text(s.cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialog, true),
+                  child: Text(s.continueAction),
+                ),
+              ],
+            ),
+          );
+          if (proceed != true || !mounted) return;
+          if (!notification.isGranted) {
+            final result = await Permission.notification.request();
+            if (!result.isGranted) {
+              if (result.isPermanentlyDenied) await openAppSettings();
+              return;
+            }
+          }
+          if (!exact) {
+            await Permission.scheduleExactAlarm.request();
+            return;
+          }
+          if (!full) {
+            await alarm.openFullScreenSettings();
+            return;
+          }
+        }
+      }
+      if (mounted) bloc.add(const StartMeditationEvent());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(S.of(context).alarmPermission)));
+      }
+    } finally {
+      _starting = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -77,8 +143,6 @@ class _PracticePage extends StatelessWidget {
                 ),
               ),
             );
-          } else if (state is MeditationCompleted) {
-            getIt<ReviewService>().onSessionCompleted();
           } else if (state is MeditationError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -186,8 +250,7 @@ class _PracticePage extends StatelessWidget {
                         Center(
                           child: MeditationButton(
                             isActive: false,
-                            onPressed: () =>
-                                bloc.add(const StartMeditationEvent()),
+                            onPressed: () => _start(bloc),
                           ),
                         ),
                         const SizedBox(height: 20),

@@ -8,6 +8,7 @@ import '../services/audio_service.dart';
 import '../services/meditation_history_service.dart';
 import '../services/notification_service.dart';
 import '../services/review_service.dart';
+import '../services/session_completion.dart';
 import '../../features/meditation/data/datasources/meditation_local_datasource.dart';
 import '../../features/meditation/data/repositories/meditation_repository_impl.dart';
 import '../../features/meditation/domain/repositories/meditation_repository.dart';
@@ -40,6 +41,13 @@ Future<void> initializeDependencies() async {
   );
   getIt.registerLazySingleton<ReviewService>(
     () => ReviewService(getIt<SharedPreferences>()),
+  );
+
+  getIt.registerLazySingleton(
+    () => SessionCompletion(
+      getIt<MeditationHistoryService>(),
+      getIt<NotificationService>(),
+    ),
   );
 
   // Locale

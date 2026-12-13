@@ -45,7 +45,11 @@ class NotificationService {
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
     );
-    const darwinSettings = DarwinInitializationSettings();
+    const darwinSettings = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
     const settings = InitializationSettings(
       android: androidSettings,
       iOS: darwinSettings,
@@ -63,6 +67,8 @@ class NotificationService {
 
     if (isInactivityNudgeEnabled) {
       await _scheduleInactivityNudge();
+    } else {
+      await _plugin.cancel(id: _kInactivityNudgeId);
     }
 
     debugPrint('NotificationService initialized');
@@ -105,17 +111,10 @@ class NotificationService {
       AppConstants.defaultReminderMinute;
 
   /// Programa un recordatorio diario a la hora indicada.
-  Future<void> scheduleDailyReminder({
+  Future<bool> scheduleDailyReminder({
     required int hour,
     required int minute,
   }) async {
-    await _prefs.setBool(AppConstants.prefDailyReminderEnabled, true);
-    await _prefs.setInt(AppConstants.prefDailyReminderHour, hour);
-    await _prefs.setInt(AppConstants.prefDailyReminderMinute, minute);
-
-    // Cancelar la anterior si existía
-    await _plugin.cancel(id: _kDailyReminderId);
-
     // Próxima instancia de esa hora
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(
@@ -137,21 +136,26 @@ class NotificationService {
         body: _s.notifDailyBody,
         scheduledDate: scheduled,
         notificationDetails: _notificationDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         matchDateTimeComponents: DateTimeComponents.time, // repite diario
       );
+      await _prefs.setInt(AppConstants.prefDailyReminderHour, hour);
+      await _prefs.setInt(AppConstants.prefDailyReminderMinute, minute);
+      await _prefs.setBool(AppConstants.prefDailyReminderEnabled, true);
       debugPrint(
         'Daily reminder scheduled at $hour:${minute.toString().padLeft(2, '0')}',
       );
+      return true;
     } catch (e) {
       debugPrint('Could not schedule daily reminder: $e');
+      return false;
     }
   }
 
   /// Cancela el recordatorio diario.
   Future<void> cancelDailyReminder() async {
-    await _prefs.setBool(AppConstants.prefDailyReminderEnabled, false);
     await _plugin.cancel(id: _kDailyReminderId);
+    await _prefs.setBool(AppConstants.prefDailyReminderEnabled, false);
     debugPrint('Daily reminder cancelled');
   }
 
@@ -160,7 +164,7 @@ class NotificationService {
   // ──────────────────────────────────────────────
 
   bool get isStreakNotificationsEnabled =>
-      _prefs.getBool(AppConstants.prefStreakNotificationsEnabled) ?? true;
+      _prefs.getBool(AppConstants.prefStreakNotificationsEnabled) ?? false;
 
   Future<void> setStreakNotificationsEnabled(bool value) async {
     await _prefs.setBool(AppConstants.prefStreakNotificationsEnabled, value);
@@ -188,15 +192,15 @@ class NotificationService {
   // ──────────────────────────────────────────────
 
   bool get isInactivityNudgeEnabled =>
-      _prefs.getBool(AppConstants.prefInactivityNudgeEnabled) ?? true;
+      _prefs.getBool(AppConstants.prefInactivityNudgeEnabled) ?? false;
 
   Future<void> setInactivityNudgeEnabled(bool value) async {
-    await _prefs.setBool(AppConstants.prefInactivityNudgeEnabled, value);
     if (value) {
-      await _scheduleInactivityNudge();
+      await _scheduleInactivityNudge(reportFailure: true);
     } else {
       await _plugin.cancel(id: _kInactivityNudgeId);
     }
+    await _prefs.setBool(AppConstants.prefInactivityNudgeEnabled, value);
   }
 
   /// (Re)programa el nudge a 48 h desde ahora.
@@ -205,9 +209,7 @@ class NotificationService {
     await _scheduleInactivityNudge();
   }
 
-  Future<void> _scheduleInactivityNudge() async {
-    await _plugin.cancel(id: _kInactivityNudgeId);
-
+  Future<void> _scheduleInactivityNudge({bool reportFailure = false}) async {
     final scheduled = tz.TZDateTime.now(
       tz.local,
     ).add(Duration(hours: AppConstants.inactivityNudgeHours));
@@ -219,13 +221,14 @@ class NotificationService {
         body: _s.notifInactivityBody,
         scheduledDate: scheduled,
         notificationDetails: _notificationDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
       debugPrint(
         'Inactivity nudge scheduled in ${AppConstants.inactivityNudgeHours} h',
       );
     } catch (e) {
       debugPrint('Could not schedule inactivity nudge: $e');
+      if (reportFailure) rethrow;
     }
   }
 

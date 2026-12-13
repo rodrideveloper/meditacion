@@ -99,12 +99,12 @@ class NativeAlarmService {
   }
 
   /// Cancelar la alarma programada
-  Future<void> cancelAlarm() async {
+  Future<bool> cancelAlarm() async {
     try {
-      await _methodChannel.invokeMethod('cancelAlarm');
-      debugPrint('Alarm cancelled');
+      return await _methodChannel.invokeMethod<bool>('cancelAlarm') ?? false;
     } catch (e) {
       debugPrint('Error cancelling alarm: $e');
+      return false;
     }
   }
 
@@ -130,6 +130,11 @@ class NativeAlarmService {
       return false;
     }
   }
+
+  Future<bool> canUseFullScreen() async =>
+      await _methodChannel.invokeMethod<bool>('canUseFullScreen') ?? false;
+  Future<void> openFullScreenSettings() =>
+      _methodChannel.invokeMethod<void>('openFullScreenSettings');
 
   /// Liberar recursos
   void dispose() {

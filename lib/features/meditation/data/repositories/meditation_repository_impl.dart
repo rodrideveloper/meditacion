@@ -33,26 +33,6 @@ class MeditationRepositoryImpl implements MeditationRepository {
       final sound =
           MeditationSound.getById(soundId) ?? MeditationSound.defaultSound;
 
-      // Verificar si podemos programar alarmas exactas
-      final canSchedule = await nativeAlarmService.canScheduleExactAlarms();
-      if (!canSchedule) {
-        debugPrint('Cannot schedule exact alarms - permission needed');
-        // Aún así intentamos programar, Android mostrará el diálogo de permisos
-      }
-
-      // Programar la alarma nativa
-      final scheduled = await nativeAlarmService.scheduleAlarm(
-        duration: duration,
-        soundId: soundId,
-        vibrationEnabled: vibrationEnabled,
-      );
-
-      if (!scheduled) {
-        return const Left(
-          NotificationFailure('No se pudo programar la alarma'),
-        );
-      }
-
       // Guardar la configuración
       await localDatasource.saveSettings(
         MeditationSettings(
@@ -63,19 +43,32 @@ class MeditationRepositoryImpl implements MeditationRepository {
         ),
       );
 
+      final startedAt = DateTime.now();
       // Guardar sesión activa para completar historial cuando suene la alarma
       await historyService.saveActiveSession(
+        startedAt: startedAt,
         duration: duration,
         soundId: soundId,
         vibrationEnabled: vibrationEnabled,
       );
 
+      final scheduled = await nativeAlarmService.scheduleAlarm(
+        duration: duration,
+        soundId: soundId,
+        vibrationEnabled: vibrationEnabled,
+      );
+      if (!scheduled) {
+        await historyService.clearActiveSession();
+        return const Left(
+          NotificationFailure('No se pudo programar la alarma'),
+        );
+      }
       // Crear la sesión
       final session = MeditationSession(
         duration: duration,
         sound: sound,
         vibrationEnabled: vibrationEnabled,
-        startTime: DateTime.now(),
+        startTime: startedAt,
         status: MeditationStatus.active,
       );
 
@@ -92,7 +85,9 @@ class MeditationRepositoryImpl implements MeditationRepository {
   @override
   Future<Either<Failure, void>> cancelMeditation() async {
     try {
-      await nativeAlarmService.cancelAlarm();
+      if (!await nativeAlarmService.cancelAlarm()) {
+        return const Left(NotificationFailure('No se pudo cancelar la alarma'));
+      }
       await historyService.clearActiveSession();
       debugPrint('Meditation cancelled - native alarm removed');
       return const Right(null);

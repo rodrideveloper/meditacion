@@ -3,7 +3,7 @@ class AppConstants {
   AppConstants._();
 
   /// Nombre de la aplicación
-  static const String appName = 'Meditation Timer';
+  static const String appName = 'Volver - Meditacion Timer';
 
   /// ID del canal de notificaciones (v5 con versión estable del plugin)
   static const String notificationChannelId = 'meditation_alarm_channel_v5';
@@ -47,6 +47,5 @@ class AppConstants {
   static const int inactivityNudgeHours = 48;
 
   /// Contador de sesiones completadas (para in_app_review)
-  static const String prefCompletedSessionsCount =
-      'completed_sessions_count';
+  static const String prefCompletedSessionsCount = 'completed_sessions_count';
 }

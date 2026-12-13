@@ -34,8 +34,7 @@ class MeditationBloc extends Bloc<MeditationEvent, MeditationState> {
     on<ToggleVibrationEvent>(_onToggleVibration);
     on<ChangeVolumeEvent>(_onChangeVolume);
     on<StartMeditationEvent>(_onStartMeditation);
-    on<CancelMeditationEvent>(_onCancelMeditation);
-    on<MeditationCompletedEvent>(_onMeditationCompleted);
+
     on<ResetMeditationEvent>(_onResetMeditation);
   }
 
@@ -195,25 +194,11 @@ class MeditationBloc extends Bloc<MeditationEvent, MeditationState> {
     );
   }
 
-  Future<void> _onCancelMeditation(
-    CancelMeditationEvent event,
-    Emitter<MeditationState> emit,
-  ) async {
-    await cancelMeditation();
-    _currentSession = null;
-    add(const LoadSettingsEvent());
-  }
-
-  void _onMeditationCompleted(
-    MeditationCompletedEvent event,
-    Emitter<MeditationState> emit,
-  ) {
-    if (_currentSession != null) {
-      final completedSession = _currentSession!.copyWith(
-        status: MeditationStatus.completed,
-      );
-      emit(MeditationCompleted(completedSession));
-    }
+  Future<bool> cancelSession() async {
+    final result = await cancelMeditation();
+    if (result.isLeft()) return false;
+    if (!isClosed) add(const ResetMeditationEvent());
+    return true;
   }
 
   Future<void> _onResetMeditation(

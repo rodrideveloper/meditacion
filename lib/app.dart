@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'core/di/injection_container.dart';
+import 'core/services/session_completion.dart';
 import 'core/l10n/app_strings.dart';
 import 'core/l10n/locale_provider.dart';
 import 'core/theme/app_theme.dart';
@@ -35,12 +36,23 @@ class _MeditationAppState extends State<MeditationApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      getIt<SessionCompletion>().attach((sound) {
+        navigatorKey.currentState!.pushNamedAndRemoveUntil(
+          '/alarm',
+          (_) => false,
+          arguments: {'soundId': sound},
+        );
+      });
+    });
     _localeProvider.addListener(_onLocaleChanged);
     _appearance.addListener(_onLocaleChanged);
   }
 
   @override
   void dispose() {
+    getIt<SessionCompletion>().showAlarm = null;
     _localeProvider.removeListener(_onLocaleChanged);
     _appearance.removeListener(_onLocaleChanged);
     super.dispose();

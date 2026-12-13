@@ -35,18 +35,29 @@ class MeditationLocalDatasourceImpl implements MeditationLocalDatasource {
 
   @override
   Future<void> saveSettings(MeditationSettings settings) async {
-    await _prefs.setInt(
+    if (!await _prefs.setInt(
       AppConstants.prefLastDuration,
       settings.lastDurationMinutes,
-    );
-    await _prefs.setString(
+    )) {
+      throw StateError('Settings write failed');
+    }
+    if (!await _prefs.setString(
       AppConstants.prefSelectedSound,
       settings.selectedSoundId,
-    );
-    await _prefs.setBool(
+    )) {
+      throw StateError('Settings write failed');
+    }
+    if (!await _prefs.setBool(
       AppConstants.prefVibrationEnabled,
       settings.vibrationEnabled,
-    );
-    await _prefs.setDouble(AppConstants.prefAlarmVolume, settings.alarmVolume);
+    )) {
+      throw StateError('Settings write failed');
+    }
+    if (!await _prefs.setDouble(
+      AppConstants.prefAlarmVolume,
+      settings.alarmVolume,
+    )) {
+      throw StateError('Settings write failed');
+    }
   }
 }

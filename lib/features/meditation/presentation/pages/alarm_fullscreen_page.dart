@@ -7,6 +7,7 @@ import '../../../../core/constants/sound_constants.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/services/audio_service.dart';
+import '../../../../core/services/review_service.dart';
 import '../../../../core/services/native_alarm_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/attention_thread.dart';
@@ -23,6 +24,7 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
   final AudioService _audioService = getIt<AudioService>();
   final NativeAlarmService _nativeAlarmService = getIt<NativeAlarmService>();
   String? _soundId;
+  bool _stopping = false;
 
   @override
   void initState() {
@@ -55,7 +57,7 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
 
   Future<void> _startAlarmSound() async {
     try {
-      await _audioService.initialize();
+      if (!mounted || _stopping) return;
 
       // Obtener el sonido basado en soundId o usar el default
       final sound = _soundId != null
@@ -76,6 +78,8 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
   }
 
   Future<void> _stopAlarm() async {
+    if (_stopping) return;
+    _stopping = true;
     try {
       // Detener sonido Flutter
       await _audioService.stop();
@@ -91,12 +95,13 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
 
       // Navegar a la página principal
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      getIt<ReviewService>().onSessionCompleted();
     }
   }
 
   @override
   void dispose() {
-    _audioService.stop();
+    if (!_stopping) _audioService.stop();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }

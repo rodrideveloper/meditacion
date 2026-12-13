@@ -46,7 +46,7 @@ class AppStrings {
   // ────────────────────────────────────────────────────────────
   //  App-level
   // ────────────────────────────────────────────────────────────
-  String get appTitle => _t('Meditation Timer', 'Temporizador de Meditación');
+  String get appTitle => 'Volver - Meditacion Timer';
 
   // ────────────────────────────────────────────────────────────
   //  Home page
@@ -89,12 +89,28 @@ class AppStrings {
     'Each time you return, your practice leaves a quiet trace here.',
     'Cada vez que volvés, tu práctica deja una huella tranquila acá.',
   );
+  String get cancelFailed => _t(
+    'Could not cancel the alarm. Please try again.',
+    'No se pudo cancelar la alarma. Volvé a intentarlo.',
+  );
+  String get reminderFailed => _t(
+    'Could not update reminders. Check notification permissions.',
+    'No se pudo actualizar el aviso. Revisá los permisos de notificaciones.',
+  );
+  String get alarmPermission => _t(
+    'To alert you with the screen locked, allow notifications, alarms and full-screen alerts. Then tap Begin practice again.',
+    'Para avisarte con la pantalla bloqueada, permití las notificaciones, las alarmas y los avisos en pantalla completa. Después volvé a tocar Empezar práctica.',
+  );
   String get alarmRescheduleError => _t(
     'The alarm could not be restarted. Please try again.',
     'No se pudo reprogramar la alarma. Inténtalo de nuevo.',
   );
   String get viewHistory => _t('View history', 'Ver historial');
   String get vibration => _t('Vibration', 'Vibración');
+  String get inactivity =>
+      _t('Reminder after two days away', 'Aviso tras dos días sin practicar');
+  String get streakAlerts =>
+      _t('Consecutive day alerts', 'Avisos de días consecutivos');
   String get reminder => _t('Reminder', 'Recordatorio');
 
   // ────────────────────────────────────────────────────────────

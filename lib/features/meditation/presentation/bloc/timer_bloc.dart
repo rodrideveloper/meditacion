@@ -1,105 +1,60 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import 'timer_event.dart';
 import 'timer_state.dart';
 
-/// BLoC para manejar el countdown del timer
 class TimerBloc extends Bloc<TimerEvent, TimerState> {
+  final DateTime Function() _now;
   Timer? _timer;
-  Duration _initialDuration = Duration.zero;
+  late DateTime _deadline;
 
-  TimerBloc() : super(const TimerInitial()) {
-    on<StartTimerEvent>(_onStartTimer);
-    on<TimerTickEvent>(_onTimerTick);
-    on<PauseTimerEvent>(_onPauseTimer);
-    on<ResumeTimerEvent>(_onResumeTimer);
-    on<StopTimerEvent>(_onStopTimer);
-    on<TimerCompletedEvent>(_onTimerCompleted);
-  }
-
-  void _onStartTimer(
-    StartTimerEvent event,
-    Emitter<TimerState> emit,
-  ) {
-    _timer?.cancel();
-    _initialDuration = event.duration;
-
-    emit(TimerRunning(
-      duration: event.duration,
-      remaining: event.duration,
-    ));
-
-    _startTicking();
-  }
-
-  void _onTimerTick(
-    TimerTickEvent event,
-    Emitter<TimerState> emit,
-  ) {
-    if (event.remaining.inSeconds <= 0) {
+  TimerBloc({DateTime Function()? now})
+    : _now = now ?? DateTime.now,
+      super(const TimerInitial()) {
+    on<StartTimerEvent>((event, emit) {
+      _deadline = event.deadline ?? _now().add(event.duration);
+      _refresh(emit, event.duration);
+    });
+    on<TimerTickEvent>((_, emit) {
+      if (state is TimerRunning) _refresh(emit, state.duration);
+    });
+    on<PauseTimerEvent>((_, emit) {
+      if (state is! TimerRunning) return;
       _timer?.cancel();
-      add(const TimerCompletedEvent());
-    } else {
-      emit(TimerRunning(
-        duration: _initialDuration,
-        remaining: event.remaining,
-      ));
-    }
-  }
-
-  void _onPauseTimer(
-    PauseTimerEvent event,
-    Emitter<TimerState> emit,
-  ) {
-    _timer?.cancel();
-    final currentState = state;
-    if (currentState is TimerRunning) {
-      emit(TimerPaused(
-        duration: currentState.duration,
-        remaining: currentState.remaining,
-      ));
-    }
-  }
-
-  void _onResumeTimer(
-    ResumeTimerEvent event,
-    Emitter<TimerState> emit,
-  ) {
-    final currentState = state;
-    if (currentState is TimerPaused) {
-      emit(TimerRunning(
-        duration: currentState.duration,
-        remaining: currentState.remaining,
-      ));
-      _startTicking();
-    }
-  }
-
-  void _onStopTimer(
-    StopTimerEvent event,
-    Emitter<TimerState> emit,
-  ) {
-    _timer?.cancel();
-    emit(const TimerStopped());
-  }
-
-  void _onTimerCompleted(
-    TimerCompletedEvent event,
-    Emitter<TimerState> emit,
-  ) {
-    _timer?.cancel();
-    emit(TimerCompleted(duration: _initialDuration));
-  }
-
-  void _startTicking() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      final currentState = state;
-      if (currentState is TimerRunning) {
-        final newRemaining = currentState.remaining - const Duration(seconds: 1);
-        add(TimerTickEvent(newRemaining));
+      final remaining = _deadline.difference(_now());
+      if (remaining <= Duration.zero) {
+        emit(TimerCompleted(duration: state.duration));
+      } else {
+        emit(TimerPaused(duration: state.duration, remaining: remaining));
       }
     });
+    on<ResumeTimerEvent>((_, emit) {
+      if (state is! TimerPaused) return;
+      _deadline = _now().add(state.remaining);
+      _refresh(emit, state.duration);
+    });
+    on<StopTimerEvent>((_, emit) {
+      _timer?.cancel();
+      emit(const TimerStopped());
+    });
+  }
+
+  // El callback sólo despierta la UI. El reloj sigue avanzando si Android la suspende.
+  void _refresh(Emitter<TimerState> emit, Duration duration) {
+    _timer?.cancel();
+    final left = _deadline.difference(_now());
+    if (left <= Duration.zero) {
+      emit(TimerCompleted(duration: duration));
+      return;
+    }
+    final remaining = left > duration ? duration : left;
+    emit(TimerRunning(duration: duration, remaining: remaining));
+    final micros =
+        (remaining.inMicroseconds - 1) % Duration.microsecondsPerSecond + 1;
+    _timer = Timer(
+      Duration(microseconds: micros),
+      () => add(const TimerTickEvent()),
+    );
   }
 
   @override

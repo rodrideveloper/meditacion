@@ -10,6 +10,7 @@ class SoundSelector extends StatelessWidget {
   final ValueChanged<MeditationSound> onChanged;
   final Function(MeditationSound)? onPreview;
   final VoidCallback? onStopPreview;
+  final bool Function(MeditationSound)? previewing;
 
   const SoundSelector({
     super.key,
@@ -17,6 +18,7 @@ class SoundSelector extends StatelessWidget {
     required this.onChanged,
     this.onPreview,
     this.onStopPreview,
+    this.previewing,
   });
 
   IconData _iconForSound(String id) => switch (id) {
@@ -52,11 +54,11 @@ class SoundSelector extends StatelessWidget {
                 icon: _iconForSound(sound.id),
                 isSelected: selected,
                 onTap: () {
-                  if (selected) {
+                  if (selected && previewing?.call(sound) == true) {
                     onStopPreview?.call();
                   } else {
                     onPreview?.call(sound);
-                    onChanged(sound);
+                    if (!selected) onChanged(sound);
                   }
                 },
               ),

@@ -8,7 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/attention_thread.dart';
 import '../../domain/entities/meditation_session.dart';
 import '../bloc/meditation_bloc.dart';
-import '../bloc/meditation_event.dart';
+import '../../../../core/services/session_completion.dart';
 import '../bloc/timer_bloc.dart';
 import '../bloc/timer_event.dart';
 import '../bloc/timer_state.dart';
@@ -23,16 +23,45 @@ class MeditationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => getIt<TimerBloc>()..add(StartTimerEvent(session.duration)),
+      create: (_) => getIt<TimerBloc>()
+        ..add(
+          StartTimerEvent(session.duration, deadline: session.expectedEndTime),
+        ),
       child: _MeditationPageContent(session: session),
     );
   }
 }
 
-class _MeditationPageContent extends StatelessWidget {
+class _MeditationPageContent extends StatefulWidget {
   final MeditationSession session;
 
   const _MeditationPageContent({required this.session});
+  @override
+  State<_MeditationPageContent> createState() => _SessionState();
+}
+
+class _SessionState extends State<_MeditationPageContent>
+    with WidgetsBindingObserver {
+  bool _busy = false;
+  MeditationSession get session => widget.session;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<TimerBloc>().add(const TimerTickEvent());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +79,7 @@ class _MeditationPageContent extends StatelessWidget {
             child: BlocConsumer<TimerBloc, TimerState>(
               listener: (context, state) {
                 if (state is TimerCompleted) {
-                  // El timer terminó, pero la notificación ya fue programada
-                  // así que solo cerramos esta pantalla
-                  context.read<MeditationBloc>().add(
-                    const MeditationCompletedEvent(),
-                  );
-                  Navigator.of(context).pop();
+                  getIt<SessionCompletion>().complete(session.sound.id);
                 }
               },
               builder: (context, state) {
@@ -187,8 +211,17 @@ class _MeditationPageContent extends StatelessWidget {
     TimerBloc timerBloc,
     TimerState state,
   ) async {
-    final alarm = getIt<NativeAlarmService>();
-    await alarm.cancelAlarm();
+    if (_busy) return;
+    _busy = true;
+    final cancelled = await getIt<NativeAlarmService>().cancelAlarm();
+    _busy = false;
+    if (!context.mounted) return;
+    if (!cancelled) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(S.of(context).cancelFailed)));
+      return;
+    }
     timerBloc.add(const PauseTimerEvent());
   }
 
@@ -197,24 +230,26 @@ class _MeditationPageContent extends StatelessWidget {
     TimerBloc timerBloc,
     TimerState state,
   ) async {
-    if (state is! TimerPaused) return;
+    if (_busy || state is! TimerPaused) return;
+    _busy = true;
     final scheduled = await getIt<NativeAlarmService>().scheduleAlarm(
       duration: state.remaining,
       soundId: session.sound.id,
       vibrationEnabled: session.vibrationEnabled,
     );
+    _busy = false;
+    if (!context.mounted) return;
     if (!scheduled) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.of(context).alarmRescheduleError)),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).alarmRescheduleError)),
+      );
       return;
     }
     timerBloc.add(const ResumeTimerEvent());
   }
 
   void _showCancelDialog(BuildContext context) {
+    if (_busy) return;
     final s = S.of(context);
     showDialog(
       context: context,
@@ -228,9 +263,23 @@ class _MeditationPageContent extends StatelessWidget {
             child: Text(s.continueAction),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.of(dialogContext).pop();
-              context.read<MeditationBloc>().add(const CancelMeditationEvent());
+              _busy = true;
+              final cancelled = await context
+                  .read<MeditationBloc>()
+                  .cancelSession();
+              _busy = false;
+              if (!context.mounted ||
+                  ModalRoute.of(context)?.isCurrent != true) {
+                return;
+              }
+              if (!cancelled) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(s.cancelFailed)));
+                return;
+              }
               context.read<TimerBloc>().add(const StopTimerEvent());
               Navigator.of(context).pop();
             },

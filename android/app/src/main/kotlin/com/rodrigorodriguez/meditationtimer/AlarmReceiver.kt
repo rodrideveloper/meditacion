@@ -9,9 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 
@@ -66,16 +63,13 @@ class AlarmReceiver : BroadcastReceiver() {
         if (screenOn) {
             // ── Pantalla ENCENDIDA → startActivity() directo ──
             Log.d(TAG, ">>> Screen ON → startActivity()")
+            // La notificación sigue disponible si Android impide abrir la actividad.
+            postAlarmNotification(context, vibrationEnabled, launchIntent)
             try {
-                // Sin notificación en este flujo: dar feedback con el vibrador.
-                if (vibrationEnabled) triggerVibration(context)
                 context.startActivity(launchIntent)
                 Log.d(TAG, ">>> startActivity() OK")
             } catch (e: Exception) {
                 Log.e(TAG, ">>> startActivity() FAILED: ${e.message}", e)
-                // Fallback: notificación con fullScreenIntent
-                Log.d(TAG, ">>> Fallback → posting fullScreenIntent notification")
-                postAlarmNotification(context, vibrationEnabled, launchIntent)
             }
         } else {
             // ── Pantalla APAGADA / BLOQUEADA → fullScreenIntent ──
@@ -186,27 +180,6 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun triggerVibration(context: Context) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-                vm.defaultVibrator.vibrate(
-                    VibrationEffect.createWaveform(longArrayOf(0, 500, 200, 500), -1)
-                )
-            } else {
-                val v = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 200, 500), -1))
-                } else {
-                    v.vibrate(longArrayOf(0, 500, 200, 500), -1)
-                }
-            }
-            Log.d(TAG, "Vibration triggered")
-        } catch (e: Exception) {
-            Log.e(TAG, "Vibration error: ${e.message}")
-        }
-    }
 }
 
 /**

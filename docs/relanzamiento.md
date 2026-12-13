@@ -1,4 +1,4 @@
-# Volver – Meditación · Plan de relanzamiento Android
+# Volver - Meditacion Timer · Plan de relanzamiento Android
 
 Se conserva el identificador com.rodrigorodriguez.meditationtimer, la firma de actualización y las claves de datos existentes. El objetivo es que practicar sea simple y que el cierre sea confiable.
 

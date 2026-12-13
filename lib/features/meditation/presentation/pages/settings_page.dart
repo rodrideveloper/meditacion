@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection_container.dart';
@@ -26,7 +27,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _saveBeforeExit() async {
     if (_savingBeforeExit) return;
     _savingBeforeExit = true;
-    final saved = await context.read<MeditationBloc>().persistSettingsNow();
+    final bloc = context.read<MeditationBloc>();
+    await getIt<AudioService>().stop();
+    final saved = await bloc.persistSettingsNow();
     if (!mounted) return;
     if (!saved) {
       _savingBeforeExit = false;
@@ -70,7 +73,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   SoundSelector(
                     selectedSound: state.selectedSound,
                     onChanged: (sound) => bloc.add(ChangeSoundEvent(sound.id)),
-                    onPreview: audio.playPreview,
+                    onPreview: (sound) =>
+                        audio.playPreview(sound, volume: state.alarmVolume),
+                    previewing: (sound) => audio.currentPreviewId == sound.id,
                     onStopPreview: audio.stop,
                   ),
                   const SizedBox(height: 12),
@@ -177,25 +182,50 @@ class _ReminderSettingsState extends State<_ReminderSettings> {
     minute: service.dailyReminderMinute,
   );
 
-  Future<void> _setEnabled(bool value) async {
-    setState(() => enabled = value);
-    if (value) {
-      await service.scheduleDailyReminder(hour: time.hour, minute: time.minute);
-    } else {
-      await service.cancelDailyReminder();
+  bool _busy = false;
+  Future<void> _update(
+    bool needsPermission,
+    Future<void> Function() operation,
+  ) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      if (needsPermission &&
+          !(await Permission.notification.request()).isGranted) {
+        throw StateError('Notification permission denied');
+      }
+      await operation();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(S.of(context).reminderFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
+  Future<void> _setEnabled(bool value, {TimeOfDay? picked}) =>
+      _update(value, () async {
+        final next = picked ?? time;
+        if (value) {
+          if (!await service.scheduleDailyReminder(
+            hour: next.hour,
+            minute: next.minute,
+          )) {
+            throw StateError('Schedule failed');
+          }
+        } else {
+          await service.cancelDailyReminder();
+        }
+        enabled = value;
+        time = next;
+      });
+
   Future<void> _pickTime() async {
     final picked = await showTimePicker(context: context, initialTime: time);
-    if (picked == null || !mounted) return;
-    setState(() => time = picked);
-    if (enabled) {
-      await service.scheduleDailyReminder(
-        hour: picked.hour,
-        minute: picked.minute,
-      );
-    }
+    if (picked != null && mounted) await _setEnabled(true, picked: picked);
   }
 
   @override
@@ -205,14 +235,36 @@ class _ReminderSettingsState extends State<_ReminderSettings> {
         contentPadding: EdgeInsets.zero,
         title: Text(S.of(context).reminder),
         value: enabled,
-        onChanged: _setEnabled,
+        onChanged: _busy ? null : _setEnabled,
+      ),
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: Text(S.of(context).inactivity),
+        value: service.isInactivityNudgeEnabled,
+        onChanged: _busy
+            ? null
+            : (value) => _update(
+                value,
+                () => service.setInactivityNudgeEnabled(value),
+              ),
+      ),
+      SwitchListTile.adaptive(
+        contentPadding: EdgeInsets.zero,
+        title: Text(S.of(context).streakAlerts),
+        value: service.isStreakNotificationsEnabled,
+        onChanged: _busy
+            ? null
+            : (value) => _update(
+                value,
+                () => service.setStreakNotificationsEnabled(value),
+              ),
       ),
       if (enabled)
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(S.of(context).reminderTime),
           trailing: TextButton(
-            onPressed: _pickTime,
+            onPressed: _busy ? null : _pickTime,
             child: Text(time.format(context)),
           ),
         ),
