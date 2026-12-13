@@ -19,11 +19,19 @@ import 'package:meditation_app/features/meditation/presentation/pages/alarm_full
 class _Audio extends Mock implements AudioService {}
 
 void main() {
-  for (final mode in ['light', 'dark', 'small', 'large', 'english']) {
+  for (final mode in [
+    'light',
+    'dark',
+    'small',
+    'large',
+    'english',
+    'en-light',
+    'en-dark',
+  ]) {
     testWidgets('practice and silence once · $mode', (t) async {
-      final small = mode != 'light' && mode != 'dark';
+      final small = !mode.endsWith('light') && !mode.endsWith('dark');
       t.view.devicePixelRatio = 1;
-      t.view.physicalSize = small ? const Size(320, 640) : const Size(390, 844);
+      t.view.physicalSize = small ? const Size(320, 640) : const Size(390, 780);
       if (mode == 'large' || mode == 'english') {
         t.platformDispatcher.textScaleFactorTestValue = 2;
       }
@@ -51,8 +59,8 @@ void main() {
         }
       });
       SharedPreferences.setMockInitialValues({
-        'app_locale': mode == 'english' ? 'en' : 'es',
-        'appearance_mode': mode == 'dark' ? 'dark' : 'light',
+        'app_locale': mode.startsWith('en') ? 'en' : 'es',
+        'appearance_mode': mode.endsWith('dark') ? 'dark' : 'light',
       });
       await initializeDependencies();
       addTearDown(getIt.reset);

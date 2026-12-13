@@ -1,7 +1,7 @@
 name: meditation_app
 description: "App de meditación con alarma full-screen"
 publish_to: 'none'
-version: 1.3.0+3
+version: 1.4.0+4
 
 environment:
   sdk: ^3.9.2

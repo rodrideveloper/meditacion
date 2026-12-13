@@ -33,7 +33,7 @@ android {
     defaultConfig {
         applicationId = "com.rodrigorodriguez.meditationtimer"
         minSdk = 24
-        targetSdk = 35  // Android 15 — setAlarmClock() BAL exemption funciona correctamente
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true

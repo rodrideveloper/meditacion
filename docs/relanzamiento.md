@@ -7,3 +7,44 @@ Se conserva el identificador com.rodrigorodriguez.meditationtimer, la firma de a
 3. **Distribución.** Generar y verificar el AAB firmado, preparar textos de tienda, comprobar la versión en Play Console y probar la actualización sobre la versión instalada. Validar en Android real audio, volumen, vibración, permisos denegados, bloqueo, segundo plano, arranque en frío y TalkBack antes de enviar a producción.
 
 La compilación de iOS es una comprobación de compatibilidad. Su canal nativo de alarmas sigue fuera de este lanzamiento.
+
+## Candidata 1.4.0 (4)
+
+El 13 de diciembre de 2026 Play Console mostraba la versión de producción 1.3.0 (3). La candidata usa [API 36](https://support.google.com/googleplay/android-developer/answer/11926878). Los textos en ambos idiomas están en [la ficha de tienda](../play_store_aso.md).
+
+### Reproducción local
+
+```sh
+flutter pub get
+flutter analyze
+flutter test --concurrency=1
+mkdir -p build/capturas
+flutter test --dart-define=CAPTURE_DIR="$PWD/build/capturas" test/practice_flow_test.dart
+flutter build appbundle --release
+bundletool validate --bundle=build/app/outputs/bundle/release/app-release.aab
+jarsigner -verify build/app/outputs/bundle/release/app-release.aab
+```
+
+La firma requiere la configuración local de subida. Mantener el almacén de claves, las contraseñas y los binarios fuera de Git. Las capturas provienen de los widgets Flutter con audio y comunicación nativa simulados. El historial usado para las pruebas es ficticio.
+
+### Validación pendiente en Android real
+
+Registrar modelo, versión de Android, versión de la app y resultado de cada fila. Usar una cuenta de prueba y conservar los datos de la instalación anterior. Si la firma de distribución de Play difiere de la de subida, probar la actualización desde un canal interno de Play.
+
+| Caso | Resultado esperado | Estado |
+| --- | --- | --- |
+| Actualizar 1.3.0 con historial y preferencias | Mantiene datos, idioma, sonido, volumen y duración | Pendiente |
+| Primera apertura y permisos denegados | No abre Ajustes al iniciar. Explica cómo habilitar los permisos al practicar | Pendiente |
+| Un minuto, pantalla encendida | Se oye el sonido elegido. Silenciar detiene el audio y aparece una sola sesión | Pendiente |
+| Pausar a los 20 s y esperar un minuto | No suena durante la pausa y termina unos 40 s después de reanudar | Pendiente |
+| Cancelar y esperar el vencimiento | Sin sonido, aviso residual ni sesión registrada | Pendiente |
+| Pantalla bloqueada y otra app en primer plano | Verificar cada caso con y sin vibración, volumen bajo y botón de silencio | Pendiente |
+| Cerrar desde recientes y bloquear | La alarma abre el cierre, se silencia y guarda una sola sesión | Pendiente |
+| Recordatorios | Comprobar activar, cambiar la hora, desactivar y volver a abrir | Pendiente |
+| TalkBack y texto ampliado | Acciones identificables, foco ordenado, controles visibles | Pendiente |
+
+Enviar a revisión de producción únicamente después de aprobar la validación física. Verificar en la consola que el código de versión siga libre y revisar cualquier cambio pendiente antes del envío.
+
+## Evidencia de la candidata
+
+El análisis estático pasó sin incidencias y las 27 pruebas automatizadas pasaron. Los siete recorridos de interfaz usan el reloj de pruebas y simulan el audio y la respuesta de Android. Las capturas para revisar antes de cambiar la ficha están en [español](play/es) e [inglés](play/en).
