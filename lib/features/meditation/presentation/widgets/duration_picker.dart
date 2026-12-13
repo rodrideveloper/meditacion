@@ -23,78 +23,138 @@ class DurationPicker extends StatelessWidget {
     return Column(
       children: [
         // Valor actual centrado y prominente
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              '$selectedMinutes',
-              style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                fontWeight: FontWeight.w200,
-                fontSize: 72,
-                color: AppColors.textPrimary,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$selectedMinutes',
+                style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                  fontWeight: FontWeight.w200,
+                  fontSize: 72,
+                  color: context.palette.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              S.of(context).minutesShort,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: AppColors.textMuted,
-                fontWeight: FontWeight.w400,
+              const SizedBox(width: 6),
+              Text(
+                S.of(context).minutesShort,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: context.palette.textMuted,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 6),
         Text(
           S.of(context).durationLabel,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textMuted,
+            color: context.palette.textMuted,
             letterSpacing: 1.5,
           ),
         ),
         const SizedBox(height: 16),
 
-        // Slider
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: AppColors.primary,
-            inactiveTrackColor: AppColors.surface,
-            thumbColor: AppColors.primaryLight,
-            overlayColor: AppColors.primary.withValues(alpha: 0.2),
-            trackHeight: 4,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 20),
-          ),
-          child: Slider(
-            value: selectedMinutes.toDouble(),
-            min: minMinutes.toDouble(),
-            max: maxMinutes.toDouble(),
-            divisions: maxMinutes - minMinutes,
-            onChanged: (value) => onChanged(value.round()),
-          ),
+        // Presets rápidos; el selector completo aparece bajo demanda.
+        LayoutBuilder(
+          builder: (context, box) {
+            final count =
+                box.maxWidth >= 332 &&
+                    MediaQuery.textScalerOf(context).scale(13) <= 20
+                ? 6
+                : 3;
+            final width =
+                (box.maxWidth.clamp(0, 420) - (count - 1) * 4) / count;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              runSpacing: 6,
+              children: [5, 10, 15, 20, 30, 60].map((minutes) {
+                final isSelected = selectedMinutes == minutes;
+                return SizedBox(
+                  width: width,
+                  child: _PresetChip(
+                    minutes: minutes,
+                    isSelected: isSelected,
+                    onTap: () => onChanged(minutes),
+                  ),
+                );
+              }).toList(),
+            );
+          },
         ),
-        const SizedBox(height: 10),
-
-        // Presets rápidos — solo los más comunes
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [5, 10, 15, 20, 30, 60].map((minutes) {
-            final isSelected = selectedMinutes == minutes;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _PresetChip(
-                minutes: minutes,
-                isSelected: isSelected,
-                onTap: () => onChanged(minutes),
+        TextButton(
+          onPressed: () async {
+            final value = await showDialog<int>(
+              context: context,
+              builder: (_) => _CustomDurationDialog(
+                initial: selectedMinutes,
+                min: minMinutes,
+                max: maxMinutes,
               ),
             );
-          }).toList(),
+            if (value != null) onChanged(value);
+          },
+          child: Text(S.of(context).customDuration),
         ),
       ],
     );
   }
+}
+
+class _CustomDurationDialog extends StatefulWidget {
+  const _CustomDurationDialog({
+    required this.initial,
+    required this.min,
+    required this.max,
+  });
+  final int initial, min, max;
+  @override
+  State<_CustomDurationDialog> createState() => _CustomDurationDialogState();
+}
+
+class _CustomDurationDialogState extends State<_CustomDurationDialog> {
+  late int value = widget.initial;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(S.of(context).chooseDuration),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$value ${S.of(context).minutesShort}',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        Slider(
+          key: const ValueKey('custom-duration-slider'),
+          value: value.toDouble(),
+          min: widget.min.toDouble(),
+          max: widget.max.toDouble(),
+          divisions: widget.max - widget.min,
+          semanticFormatterCallback: (v) =>
+              '${v.round()} ${S.of(context).minutesShort}',
+          onChanged: (v) => setState(() => value = v.round()),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(S.of(context).cancel),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, value),
+        child: Text(S.of(context).continueAction),
+      ),
+    ],
+  );
 }
 
 class _PresetChip extends StatelessWidget {
@@ -110,21 +170,36 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surface,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '$minutes ${S.of(context).minutesShort}',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
-        ),
-        child: Text(
-          '$minutes',
-          style: TextStyle(
-            color: isSelected ? Colors.white : AppColors.textMuted,
-            fontSize: 13,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? context.palette.primary
+                  : context.palette.surface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              '$minutes',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isSelected
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : context.palette.textMuted,
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
           ),
         ),
       ),

@@ -1,10 +1,31 @@
-import 'dart:async';
-
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../constants/sound_constants.dart';
+
+/// Compara los dos controles, sin estimar decibeles ni modificar el sistema.
+Future<bool> isAlarmVolumeHigh(double appVolume) async {
+  const threshold = 0.8;
+  if (defaultTargetPlatform != TargetPlatform.android ||
+      appVolume < threshold) {
+    return false;
+  }
+  try {
+    final manager = AndroidAudioManager();
+    const alarm = AndroidStreamType.alarm;
+    final levels = await Future.wait([
+      manager.getStreamVolume(alarm),
+      manager.getStreamMaxVolume(alarm),
+    ]).timeout(const Duration(milliseconds: 500));
+    final [current, maximum] = levels;
+    return maximum > 0 && current >= maximum * threshold;
+  } catch (error) {
+    // La consulta es opcional y nunca debe impedir iniciar la práctica.
+    debugPrint('Alarm volume unavailable: $error');
+    return false;
+  }
+}
 
 /// Servicio para manejar la reproducción de audio
 class AudioService {
@@ -13,7 +34,8 @@ class AudioService {
   AudioService._internal();
 
   AudioPlayer? _player;
-  StreamSubscription? _playerStateSub;
+
+  int _generation = 0;
   bool _isPlaying = false;
   String? _currentPreviewId;
 
@@ -21,7 +43,7 @@ class AudioService {
   bool get isPlaying => _isPlaying;
 
   /// ID del sonido en preview actualmente (null si no hay)
-  String? get currentPreviewId => _isPlaying ? _currentPreviewId : null;
+  String? get currentPreviewId => _currentPreviewId;
 
   /// Inicializar el servicio de audio
   Future<void> initialize() async {
@@ -50,56 +72,42 @@ class AudioService {
   }
 
   /// Crea un AudioPlayer limpio, liberando el anterior si existe
-  Future<AudioPlayer> _freshPlayer() async {
-    await _playerStateSub?.cancel();
-    _playerStateSub = null;
-    // Dispose en background para no bloquear la creación del nuevo player
-    final oldPlayer = _player;
-    _player = null;
-    oldPlayer?.dispose(); // fire-and-forget
-    final player = AudioPlayer();
-    _player = player;
-    return player;
+  AudioPlayer _freshPlayer() {
+    _player?.dispose();
+    _isPlaying = false;
+    _currentPreviewId = null;
+    return _player = AudioPlayer();
   }
 
-  /// Reproducir sonido de preview (una vez)
-  Future<void> playPreview(MeditationSound sound) async {
+  Future<void> playPreview(
+    MeditationSound sound, {
+    required double volume,
+  }) async {
+    final generation = ++_generation;
+    final player = _freshPlayer();
+    _currentPreviewId = sound.id;
     try {
-      final player = await _freshPlayer();
-
-      debugPrint('Preview: loading asset ${sound.assetPath} (id: ${sound.id})');
-      final duration = await player.setAsset(sound.assetPath);
-      debugPrint('Preview: asset loaded, duration=$duration');
-      await player.setLoopMode(LoopMode.off);
-      await player.setVolume(1.0);
-      await player.seek(Duration.zero);
-      await player.play();
-      debugPrint('Preview: playing ${sound.id}');
-
+      await player.setAsset(sound.assetPath);
+      if (generation != _generation) return;
+      await player.setVolume(volume.clamp(0.0, 1.0));
+      if (generation != _generation) return;
       _isPlaying = true;
-      _currentPreviewId = sound.id;
-
-      // Escuchar cuando termine
-      _playerStateSub = player.playerStateStream.listen((state) {
-        if (state.processingState == ProcessingState.completed) {
-          _isPlaying = false;
-          _currentPreviewId = null;
-        }
-      });
-    } catch (e) {
-      debugPrint('Error playing preview: $e');
-      _isPlaying = false;
-      _currentPreviewId = null;
+      await player.play();
+    } catch (error) {
+      debugPrint('Preview failed: $error');
+    } finally {
+      if (generation == _generation) await stop();
     }
   }
 
-  /// Reproducir alarma (en loop con fade-in suave)
+  /// Reproducir alarma en bucle al volumen configurado
   Future<void> playAlarm(
     MeditationSound sound, {
     double maxVolume = 1.0,
   }) async {
     try {
-      final player = await _freshPlayer();
+      final generation = ++_generation;
+      final player = _freshPlayer();
 
       final targetVolume = maxVolume.clamp(0.0, 1.0);
       debugPrint('Alarm: loading asset ${sound.assetPath}');
@@ -111,6 +119,7 @@ class AudioService {
       // Arrancar directamente al volumen objetivo (sin fade-in problemático)
       await player.setVolume(targetVolume);
       debugPrint('Alarm: volume set to $targetVolume');
+      if (generation != _generation) return;
       player
           .play(); // No await — play() es un Future que se completa cuando termina
       _isPlaying = true;
@@ -121,83 +130,23 @@ class AudioService {
     }
   }
 
-  /// Sube el volumen gradualmente de 0 a [targetVolume] en ~5 segundos
-  Future<void> _fadeIn(double targetVolume) async {
-    const steps = 25;
-    const stepDuration = Duration(milliseconds: 200); // 25 × 200ms = 5s
-    for (var i = 1; i <= steps; i++) {
-      if (!_isPlaying || _player == null) return;
-      final volume = (i / steps) * targetVolume;
-      await _player!.setVolume(volume);
-      await Future.delayed(stepDuration);
-    }
-  }
-
   /// Detener reproducción
   Future<void> stop() async {
+    ++_generation;
+    final player = _player;
+    _player = null;
+    _isPlaying = false;
+    _currentPreviewId = null;
     try {
-      await _playerStateSub?.cancel();
-      _playerStateSub = null;
-      if (_player != null) {
-        await _player!.stop();
-        await _player!.dispose();
-        _player = null;
-      }
-      _isPlaying = false;
-      _currentPreviewId = null;
-      debugPrint('Audio stopped');
-    } catch (e) {
-      debugPrint('Error stopping audio: $e');
+      await player?.dispose();
+    } catch (error) {
+      debugPrint('Audio stop failed: $error');
     }
   }
 
-  /// Pausar reproducción
-  Future<void> pause() async {
-    try {
-      if (_player != null && _isPlaying) {
-        await _player!.pause();
-        _isPlaying = false;
-      }
-    } catch (e) {
-      debugPrint('Error pausing audio: $e');
-    }
-  }
-
-  /// Reanudar reproducción
-  Future<void> resume() async {
-    try {
-      if (_player != null && !_isPlaying) {
-        await _player!.play();
-        _isPlaying = true;
-      }
-    } catch (e) {
-      debugPrint('Error resuming audio: $e');
-    }
-  }
-
-  /// Ajustar volumen (0.0 a 1.0)
   Future<void> setVolume(double volume) async {
-    try {
-      if (_player != null) {
-        await _player!.setVolume(volume.clamp(0.0, 1.0));
-      }
-    } catch (e) {
-      debugPrint('Error setting volume: $e');
-    }
+    await _player?.setVolume(volume.clamp(0.0, 1.0));
   }
 
-  /// Liberar recursos
-  Future<void> dispose() async {
-    try {
-      await _playerStateSub?.cancel();
-      _playerStateSub = null;
-      await _player?.dispose();
-      _player = null;
-      _isPlaying = false;
-      _currentPreviewId = null;
-      debugPrint('AudioService disposed');
-    } catch (e) {
-      debugPrint('Error disposing audio: $e');
-    }
-  }
+  Future<void> dispose() => stop();
 }

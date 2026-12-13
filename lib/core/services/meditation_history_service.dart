@@ -92,10 +92,13 @@ class MeditationHistoryService {
       vibrationEnabled: vibrationEnabled,
     );
 
-    await _prefs.setString(
+    if (!await _prefs.setString(
       AppConstants.prefActiveSessionJson,
       jsonEncode(active.toJson()),
-    );
+    )) {
+      await clearActiveSession();
+      throw StateError('Could not persist active session');
+    }
   }
 
   Future<void> clearActiveSession() async {
@@ -152,8 +155,15 @@ class MeditationHistoryService {
         ? updated.sublist(0, maxEntries)
         : updated;
 
-    await _prefs.setStringList(AppConstants.prefSessionHistoryList, trimmed);
-    await clearActiveSession();
+    if (!await _prefs.setStringList(
+      AppConstants.prefSessionHistoryList,
+      trimmed,
+    )) {
+      throw StateError('Could not save history');
+    }
+    if (getActiveSession()?.startedAt == active.startedAt) {
+      await clearActiveSession();
+    }
   }
 
   List<MeditationHistoryEntry> getHistory() {

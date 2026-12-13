@@ -1,81 +1,53 @@
-# Play Store ASO — Optimized Metadata (English)
+# Volver - Meditacion Timer
 
-> Last updated: 2026-05-18
-> Use the text below to update your Play Store listing in the **Google Play Console**.
+## Español (Latinoamérica)
 
----
+### Descripción breve
 
-## App Title (50 chars max)
+Meditá a tu ritmo con un temporizador, sonidos suaves y recordatorios.
 
-```
-Meditation Timer: Mindfulness & Relax
-```
+### Descripción completa
 
-> Includes high-volume keywords: meditation, mindfulness, relax, timer.
+Elegí cuánto tiempo tenés, tocá Empezar práctica y dejá el teléfono a un lado. Volver te avisa cuando termina la sesión.
 
----
+Si te distraés, volvé con suavidad a la respiración. Ese momento de volver también es parte de la práctica.
 
-## Short Description (80 chars max)
+• Programá de 1 a 120 minutos. Podés pausar y retomar cuando quieras.
+• Probá cuatro sonidos de cierre y elegí el que te guste. Ajustá el volumen y la vibración.
+• Activá un recordatorio diario o practicá cuando tengas ganas.
+• Consultá tus sesiones en Mi recorrido o borrá el historial.
+• Elegí el tema claro, el oscuro o el de tu dispositivo.
 
-```
-Free meditation timer with relaxing sounds, daily reminders & session history.
-```
+Volver funciona sin conexión, sin anuncios y sin crear una cuenta. Tus preferencias y tu historial se guardan en tu dispositivo.
 
-> Contains CTA ("Free") + feature keywords (sounds, reminders, history).
+Para avisarte al terminar con la pantalla bloqueada, Android puede pedir permisos de notificaciones, alarmas y pantalla completa.
 
----
+### Novedades de 1.4.1
 
-## Full Description (4000 chars max)
+Meditation Timer ahora se llama Volver. Renovamos el temporizador y sumamos temas claro y oscuro. Antes de empezar, te avisamos si el volumen de la alarma puede ser muy alto. También podés elegir qué recordatorios recibir.
 
-```
-Find your calm with Meditation Timer — the simple, beautiful, and fully offline meditation companion.
+## English (US)
 
-✨ WHY MEDITATION TIMER?
-Life is stressful. Whether you struggle with anxiety, sleep issues, or just need a moment of peace, Meditation Timer helps you build a consistent mindfulness practice in minutes.
+### Short description
 
-🧘 KEY FEATURES
-• Customizable Timer — Choose from 5 to 120 minutes. Perfect for beginners and advanced meditators.
-• Relaxing Alarm Sounds — Wake up gently with Angelic, Bell, Rain, or Forest sounds.
-• Daily Reminders — Set a personalized notification to never miss your practice.
-• Session History — Track your progress and build healthy habits.
-• Streak Counter — Stay motivated with consecutive-day streaks.
-• Full-Screen Alarm — Never miss the end of your session, even with the screen off.
-• Dark, Distraction-Free UI — Minimalist design that keeps you focused.
-• Completely Offline — No account, no ads, no data collection. Your privacy matters.
+Meditate at your own pace with a timer, gentle sounds and optional reminders.
 
-😴 PERFECT FOR
-• Morning mindfulness & breathing exercises
-• Sleep meditation & relaxation before bed
-• Stress relief & anxiety management
-• Yoga Savasana & body-scan sessions
-• Focus & productivity breaks (Pomodoro-style)
+### Full description
 
-🛡️ PRIVACY FIRST
-We do not collect, transmit, or store any personal data. All your history and preferences stay safely on your device.
+Choose how much time you have, tap Begin practice and set your phone aside. Volver will let you know when your session ends.
 
-📲 DOWNLOAD NOW and start your journey to a calmer mind. Free forever.
-```
+When your mind wanders, gently return to your breath. That moment of returning is part of the practice.
 
-> SEO keywords naturally embedded: meditation, mindfulness, relax, timer, anxiety, sleep, stress relief, breathing, focus, offline, free, habits, streak, calm, peace.
+• Set a timer for 1 to 120 minutes. Pause and resume whenever you need to.
+• Preview four sounds and choose how your session ends. Adjust the volume and vibration.
+• Set a daily reminder or practice whenever you like.
+• View your past sessions in My journey or clear your history.
+• Choose light mode, dark mode or your device setting.
 
----
+Volver works offline, without ads or an account. Your preferences and history stay on your device.
 
-## Keyword Reference (for internal ASO strategy)
+To alert you when your screen is locked, Android may ask you to allow notifications, alarms and full-screen alerts.
 
-Primary:
-- meditation, mindfulness, meditation timer, relax, calm
+### What's new in 1.4.1
 
-Secondary:
-- breathing exercises, anxiety relief, sleep meditation, stress relief, focus timer, yoga timer, habit tracker, offline meditation, free meditation app, daily reminder
-
-Long-tail:
-- "best free meditation timer", "offline mindfulness app", "no ads meditation", "simple meditation alarm", "meditation streak tracker"
-
----
-
-## Tips for Play Console Upload
-
-1. **Screenshots (phone):** Upload at least 4, ideally 8. Add text overlays explaining features.
-2. **Feature Graphic (1024x500):** Use dark gradient + app name + tagline: "Free Meditation Timer — Find Your Calm".
-3. **Video (optional):** A 30-60s demo of setting a timer and the alarm ringing.
-4. **Translations:** If your app supports Spanish (which it does!), create a full Spanish listing with translated title, description, and screenshots.
+Meditation Timer is now Volver. We redesigned the timer and added light and dark themes. Before you start, we let you know if the alarm might sound too loud. You can also choose which reminders to receive.

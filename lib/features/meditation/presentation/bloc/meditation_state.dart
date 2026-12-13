@@ -67,16 +67,6 @@ class MeditationInProgress extends MeditationState {
   List<Object> get props => [session];
 }
 
-/// Meditación completada (alarma activa)
-class MeditationCompleted extends MeditationState {
-  final MeditationSession session;
-
-  const MeditationCompleted(this.session);
-
-  @override
-  List<Object> get props => [session];
-}
-
 /// Error
 class MeditationError extends MeditationState {
   final String message;

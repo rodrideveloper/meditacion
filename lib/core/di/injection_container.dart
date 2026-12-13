@@ -2,11 +2,13 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/locale_provider.dart';
+import '../theme/appearance_controller.dart';
 import '../services/native_alarm_service.dart';
 import '../services/audio_service.dart';
 import '../services/meditation_history_service.dart';
 import '../services/notification_service.dart';
 import '../services/review_service.dart';
+import '../services/session_completion.dart';
 import '../../features/meditation/data/datasources/meditation_local_datasource.dart';
 import '../../features/meditation/data/repositories/meditation_repository_impl.dart';
 import '../../features/meditation/domain/repositories/meditation_repository.dart';
@@ -41,9 +43,19 @@ Future<void> initializeDependencies() async {
     () => ReviewService(getIt<SharedPreferences>()),
   );
 
+  getIt.registerLazySingleton(
+    () => SessionCompletion(
+      getIt<MeditationHistoryService>(),
+      getIt<NotificationService>(),
+    ),
+  );
+
   // Locale
   getIt.registerSingleton<LocaleProvider>(
     LocaleProvider(getIt<SharedPreferences>()),
+  );
+  getIt.registerSingleton<AppearanceController>(
+    AppearanceController(getIt<SharedPreferences>()),
   );
 
   // Datasources

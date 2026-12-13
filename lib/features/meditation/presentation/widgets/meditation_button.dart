@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 
-/// Botón principal para iniciar/detener meditación
+/// CTA principal de práctica: una sola acción, con un objetivo táctil amplio.
 class MeditationButton extends StatelessWidget {
   final bool isActive;
   final VoidCallback onPressed;
@@ -18,56 +18,38 @@ class MeditationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: isLoading ? null : onPressed,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-        width: 140,
-        height: 140,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isActive
-                ? [AppColors.accent, AppColors.accent.withValues(alpha: 0.7)]
-                : [AppColors.primary, AppColors.primaryDark],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: (isActive ? AppColors.accent : AppColors.primary)
-                  .withValues(alpha: 0.4),
-              blurRadius: 20,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: Center(
-          child: isLoading
-              ? const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isActive ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                      size: 52,
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      isActive ? S.of(context).stop : S.of(context).start,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                  ],
+    final label = isActive ? S.of(context).stop : S.of(context).startMeditation;
+    final foreground = Theme.of(context).colorScheme.onPrimary;
+
+    return SizedBox(
+      width: 300,
+      child: FilledButton.icon(
+        onPressed: isLoading ? null : onPressed,
+        icon: isLoading
+            ? SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foreground,
                 ),
+              )
+            : Icon(isActive ? Icons.stop_rounded : Icons.play_arrow_rounded),
+        label: Text(label, textAlign: TextAlign.center),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 56),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          backgroundColor: isActive
+              ? context.palette.error
+              : context.palette.primary,
+          foregroundColor: foreground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: "SourceSans3",
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

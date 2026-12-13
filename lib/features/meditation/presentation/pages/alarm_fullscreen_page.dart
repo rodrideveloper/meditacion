@@ -7,8 +7,10 @@ import '../../../../core/constants/sound_constants.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/services/audio_service.dart';
+import '../../../../core/services/review_service.dart';
 import '../../../../core/services/native_alarm_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/attention_thread.dart';
 
 /// Página de alarma full-screen que aparece sobre el lock screen
 class AlarmFullScreenPage extends StatefulWidget {
@@ -18,28 +20,16 @@ class AlarmFullScreenPage extends StatefulWidget {
   State<AlarmFullScreenPage> createState() => _AlarmFullScreenPageState();
 }
 
-class _AlarmFullScreenPageState extends State<AlarmFullScreenPage>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _animationController;
-  late Animation<double> _pulseAnimation;
+class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
   final AudioService _audioService = getIt<AudioService>();
   final NativeAlarmService _nativeAlarmService = getIt<NativeAlarmService>();
   String? _soundId;
+  bool _stopping = false;
 
   @override
   void initState() {
     super.initState();
     debugPrint('=== AlarmFullScreenPage.initState START ===');
-
-    // Configurar animación de pulso
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
 
     // Mantener pantalla encendida
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -67,7 +57,7 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage>
 
   Future<void> _startAlarmSound() async {
     try {
-      await _audioService.initialize();
+      if (!mounted || _stopping) return;
 
       // Obtener el sonido basado en soundId o usar el default
       final sound = _soundId != null
@@ -88,6 +78,8 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage>
   }
 
   Future<void> _stopAlarm() async {
+    if (_stopping) return;
+    _stopping = true;
     try {
       // Detener sonido Flutter
       await _audioService.stop();
@@ -103,13 +95,13 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage>
 
       // Navegar a la página principal
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
+      getIt<ReviewService>().onSessionCompleted();
     }
   }
 
   @override
   void dispose() {
-    _animationController.dispose();
-    _audioService.stop();
+    if (!_stopping) _audioService.stop();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -120,118 +112,68 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage>
       canPop: false,
       child: Scaffold(
         body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF1A1A2E), Color(0xFF0F0F1A)],
-            ),
-          ),
+          color: context.palette.background,
           child: SafeArea(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Spacer(flex: 2),
-
-                // Icono animado
-                AnimatedBuilder(
-                  animation: _pulseAnimation,
-                  builder: (context, child) {
-                    return Transform.scale(
-                      scale: _pulseAnimation.value,
-                      child: Container(
-                        width: 150,
-                        height: 150,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              AppColors.primary.withValues(alpha: 0.8),
-                              AppColors.primaryDark.withValues(alpha: 0.4),
-                              Colors.transparent,
-                            ],
-                            stops: const [0.0, 0.5, 1.0],
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.self_improvement,
-                          size: 80,
-                          color: Colors.white,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 48),
-
-                // Título
-                Text(
-                  S.of(context).meditationCompleted,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-
-                const SizedBox(height: 16),
-
-                // Subtítulo
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Text(
-                    S.of(context).meditationCompletedBody,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                      height: 1.5,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
+                  children: [
+                    AttentionThread(
+                      height: MediaQuery.sizeOf(context).height < 760 ? 48 : 96,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
 
-                const Spacer(flex: 2),
+                    const SizedBox(height: 32),
 
-                // Botón de detener
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 64,
-                    child: ElevatedButton(
+                    // Título
+                    Text(
+                      S.of(context).meditationCompleted,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            color: context.palette.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Subtítulo
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        S.of(context).meditationCompletedBody,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: context.palette.textSecondary,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+
+                    const SizedBox(height: 40),
+
+                    FilledButton.icon(
                       onPressed: _stopAlarm,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(32),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: context.palette.primary,
+                        minimumSize: const Size(0, 60),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 12,
                         ),
-                        elevation: 8,
-                        shadowColor: AppColors.primary.withValues(alpha: 0.5),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.stop_rounded, size: 28),
-                          const SizedBox(width: 12),
-                          Text(
-                            S.of(context).stopAlarm,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ],
+                      icon: const Icon(Icons.stop_rounded, size: 26),
+                      label: Text(
+                        S.of(context).stopAlarm,
+                        textAlign: TextAlign.center,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 32),
+                  ],
                 ),
-
-                const Spacer(),
-
-                const SizedBox(height: 40),
-              ],
+              ),
             ),
           ),
         ),
