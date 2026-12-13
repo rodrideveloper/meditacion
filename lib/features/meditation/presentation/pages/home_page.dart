@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:permission_handler/permission_handler.dart';
+import '../../../../core/services/audio_service.dart';
 import '../../../../core/services/native_alarm_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -70,6 +71,14 @@ class _PracticePage extends StatefulWidget {
 
 class _PracticeState extends State<_PracticePage> {
   bool _starting = false;
+
+  void _settings(MeditationBloc bloc) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) =>
+          BlocProvider.value(value: bloc, child: const SettingsPage()),
+    ),
+  );
+
   Future<void> _start(MeditationBloc bloc) async {
     if (_starting) return;
     _starting = true;
@@ -116,7 +125,35 @@ class _PracticeState extends State<_PracticePage> {
           }
         }
       }
-      if (mounted) bloc.add(const StartMeditationEvent());
+      if (!mounted) return;
+      final state = bloc.state;
+      if (state is! MeditationReady) return;
+      final high = await isAlarmVolumeHigh(state.alarmVolume);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (high) {
+        final s = S.of(context);
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            scrollable: true,
+            content: Text(s.highAlarmVolume),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: Text(s.continueAction),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: Text(s.adjustVolume),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (proceed == false) _settings(bloc);
+        if (proceed != true) return;
+      }
+      bloc.add(const StartMeditationEvent());
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -162,12 +199,6 @@ class _PracticeState extends State<_PracticePage> {
           final bloc = context.read<MeditationBloc>();
           final enlarged = MediaQuery.textScalerOf(context).scale(16) > 23;
           final compact = MediaQuery.sizeOf(context).height < 760;
-          void settings() => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) =>
-                  BlocProvider.value(value: bloc, child: const SettingsPage()),
-            ),
-          );
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
@@ -205,7 +236,7 @@ class _PracticeState extends State<_PracticePage> {
                                       Icons.tune,
                                       color: context.palette.textSecondary,
                                     ),
-                                    onPressed: settings,
+                                    onPressed: () => _settings(bloc),
                                   ),
                                 ],
                               ),
@@ -244,7 +275,7 @@ class _PracticeState extends State<_PracticePage> {
                               const SizedBox(height: 4),
                               Center(
                                 child: TextButton.icon(
-                                  onPressed: settings,
+                                  onPressed: () => _settings(bloc),
                                   icon: const Icon(
                                     Icons.notifications_none_rounded,
                                     size: 18,

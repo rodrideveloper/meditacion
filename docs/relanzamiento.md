@@ -8,7 +8,13 @@ Se conserva el identificador com.rodrigorodriguez.meditationtimer, la firma de a
 
 La compilación de iOS es una comprobación de compatibilidad. Su canal nativo de alarmas sigue fuera de este lanzamiento.
 
-## Candidata 1.4.0 (4)
+## Producción propuesta 1.4.1 (5)
+
+La versión 1.4.0 (4) se distribuyó en la prueba interna. La 1.4.1 agrega un aviso previo cuando el volumen de la app y el canal de alarmas de Android están ambos al 80 % o más. Si Android no responde en medio segundo, el inicio sigue sin aviso. El usuario informó que la alarma funcionó en su teléfono. No se confirmó la versión instalada durante esa prueba ni se verificó el aviso en un equipo físico.
+
+Los [recursos de Google Play](play/1.4.1) incluyen el ícono, el gráfico destacado y cuatro vistas de la interfaz por idioma y formato de pantalla. El orden es inicio, sesión, ajustes y cierre.
+
+## Candidata interna 1.4.0 (4)
 
 El 13 de diciembre de 2026 Play Console mostraba la versión de producción 1.3.0 (3). La candidata usa [API 36](https://support.google.com/googleplay/android-developer/answer/11926878). Los textos en ambos idiomas están en [la ficha de tienda](../play_store_aso.md).
 
@@ -43,8 +49,8 @@ Registrar modelo, versión de Android, versión de la app y resultado de cada fi
 | Recordatorios | Comprobar activar, cambiar la hora, desactivar y volver a abrir | Pendiente |
 | TalkBack y texto ampliado | Acciones identificables, foco ordenado, controles visibles | Pendiente |
 
-Enviar a revisión de producción únicamente después de aprobar la validación física. Verificar en la consola que el código de versión siga libre y revisar cualquier cambio pendiente antes del envío.
+El 13 de diciembre el responsable pidió publicar la app y la ficha con las pruebas físicas restantes pendientes. Verificar en la consola que el código de versión siga libre y revisar cualquier cambio pendiente antes del envío.
 
-## Evidencia de la candidata
+## Evidencia de la candidata interna 1.4.0
 
 El análisis estático pasó sin incidencias y las 27 pruebas automatizadas pasaron. Los siete recorridos de interfaz usan el reloj de pruebas y simulan el audio y la respuesta de Android. Las capturas para revisar antes de cambiar la ficha están en [español](play/es) e [inglés](play/en).

@@ -4,6 +4,29 @@ import 'package:just_audio/just_audio.dart';
 
 import '../constants/sound_constants.dart';
 
+/// Compara los dos controles, sin estimar decibeles ni modificar el sistema.
+Future<bool> isAlarmVolumeHigh(double appVolume) async {
+  const threshold = 0.8;
+  if (defaultTargetPlatform != TargetPlatform.android ||
+      appVolume < threshold) {
+    return false;
+  }
+  try {
+    final manager = AndroidAudioManager();
+    const alarm = AndroidStreamType.alarm;
+    final levels = await Future.wait([
+      manager.getStreamVolume(alarm),
+      manager.getStreamMaxVolume(alarm),
+    ]).timeout(const Duration(milliseconds: 500));
+    final [current, maximum] = levels;
+    return maximum > 0 && current >= maximum * threshold;
+  } catch (error) {
+    // La consulta es opcional y nunca debe impedir iniciar la práctica.
+    debugPrint('Alarm volume unavailable: $error');
+    return false;
+  }
+}
+
 /// Servicio para manejar la reproducción de audio
 class AudioService {
   static final AudioService _instance = AudioService._internal();

@@ -63,6 +63,11 @@ class AppStrings {
       _t('A line that wanders and returns.', 'Un hilo que se desvía y vuelve.');
   String get customDuration => _t('Another duration', 'Otra duración');
   String get chooseDuration => _t('Choose a duration', 'Elegí una duración');
+  String get highAlarmVolume => _t(
+    'The alarm may sound loud. Try lowering the volume for a gentler end to your practice.',
+    'La alarma puede sonar muy fuerte. Te recomendamos bajar el volumen para terminar la práctica con más calma.',
+  );
+  String get adjustVolume => _t('Adjust volume', 'Ajustar volumen');
   String get alarmVolume => _t('Alarm volume', 'Volumen de la alarma');
   String get languageLabel => _t('Language', 'Idioma');
   String get settingsSaveError => _t(

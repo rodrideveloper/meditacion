@@ -19,6 +19,37 @@ import 'package:meditation_app/features/meditation/presentation/pages/alarm_full
 class _Audio extends Mock implements AudioService {}
 
 void main() {
+  const volumeChannel = MethodChannel('com.ryanheise.android_audio_manager');
+  void mockVolume(WidgetTester t, int level, {int maximum = 10}) {
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(volumeChannel, (
+      call,
+    ) async {
+      expect(call.arguments, [4]); // STREAM_ALARM
+      return switch (call.method) {
+        'getStreamVolume' => level,
+        'getStreamMaxVolume' => maximum,
+        _ => throw MissingPluginException(),
+      };
+    });
+  }
+
+  testWidgets('alarm warning requires both levels and a valid reading', (
+    t,
+  ) async {
+    mockVolume(t, 8);
+    expect(await isAlarmVolumeHigh(0.8), isTrue);
+    expect(await isAlarmVolumeHigh(0.79), isFalse);
+    mockVolume(t, 7);
+    expect(await isAlarmVolumeHigh(1), isFalse);
+    mockVolume(t, 0, maximum: 0);
+    expect(await isAlarmVolumeHigh(1), isFalse);
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      volumeChannel,
+      (_) async => throw PlatformException(code: "unavailable"),
+    );
+    expect(await isAlarmVolumeHigh(1), isFalse);
+  });
+
   for (final mode in [
     'light',
     'dark',
@@ -120,7 +151,24 @@ void main() {
       await t.pumpAndSettle();
       final begin = find.byType(MeditationButton);
       expect(begin.hitTestable(), findsOneWidget);
+      final warn = mode == 'large' || mode == 'english';
+      mockVolume(t, warn ? 10 : 5);
       await t.tap(begin);
+      if (warn) {
+        await screen('volume-warning');
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.byType(MeditationButton), findsOneWidget);
+        if (mode == 'large') {
+          await t.tap(find.text('Ajustar volumen'));
+          await t.pumpAndSettle();
+          expect(find.byType(Slider), findsOneWidget);
+          await t.pageBack();
+          await t.pumpAndSettle();
+          await t.tap(begin);
+          await t.pumpAndSettle();
+        }
+        await t.tap(find.text(mode == 'large' ? 'Continuar' : 'Continue'));
+      }
       await screen('session');
       await t.ensureVisible(find.byIcon(Icons.pause_rounded));
       await t.tap(find.byIcon(Icons.pause_rounded));
