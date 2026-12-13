@@ -35,6 +35,7 @@ void main() {
     await tester.pumpWidget(app());
 
     expect(find.text('Tu práctica empieza acá.'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
     expect(find.textContaining('Cada vez que volvés'), findsOneWidget);
   });
 
@@ -58,5 +59,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tu práctica empieza acá.'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsNothing);
   });
 }

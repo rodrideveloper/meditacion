@@ -30,43 +30,36 @@ class SoundSelector extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 10),
-        child: Text(
-          S.of(context).alarmSound,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: context.palette.textMuted,
-            letterSpacing: 1.5,
-          ),
-        ),
-      ),
-      Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns =
+          box.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 304
+          ? 4
+          : 2;
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: SoundConstants.availableSounds.map((sound) {
           final selected = selectedSound.id == sound.id;
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: _SoundChip(
-                sound: sound,
-                icon: _iconForSound(sound.id),
-                isSelected: selected,
-                onTap: () {
-                  if (selected && previewing?.call(sound) == true) {
-                    onStopPreview?.call();
-                  } else {
-                    onPreview?.call(sound);
-                    if (!selected) onChanged(sound);
-                  }
-                },
-              ),
+          return SizedBox(
+            width: (box.maxWidth - (columns - 1) * 8) / columns,
+            child: _SoundChip(
+              sound: sound,
+              icon: _iconForSound(sound.id),
+              isSelected: selected,
+              onTap: () {
+                if (selected && previewing?.call(sound) == true) {
+                  onStopPreview?.call();
+                } else {
+                  onPreview?.call(sound);
+                  if (!selected) onChanged(sound);
+                }
+              },
             ),
           );
         }).toList(),
-      ),
-    ],
+      );
+    },
   );
 }
 
@@ -125,13 +118,11 @@ class _SoundChip extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: context.palette.textPrimary,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   ),
                   textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

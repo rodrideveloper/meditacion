@@ -83,71 +83,91 @@ class _SessionState extends State<_MeditationPageContent>
                 }
               },
               builder: (context, state) {
-                return ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
+                final compact = MediaQuery.sizeOf(context).height < 760;
+                return Column(
                   children: [
-                    // Header
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         children: [
-                          IconButton(
-                            icon: Icon(Icons.close),
-                            onPressed: () => _showCancelDialog(context),
+                          // Header
+                          Padding(
+                            padding: EdgeInsets.all(compact ? 0 : 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                IconButton(
+                                  tooltip: S.of(context).cancelMeditation,
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => _showCancelDialog(context),
+                                ),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      S.of(context).meditating,
+                                      textAlign: TextAlign.center,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleLarge,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(
+                                  width: 48,
+                                ), // Placeholder para centrar
+                              ],
+                            ),
                           ),
-                          Text(
-                            S.of(context).meditating,
-                            style: Theme.of(context).textTheme.titleLarge,
+
+                          const SizedBox(height: 12),
+
+                          // El hilo da presencia visual sin convertir la sesión en
+                          // una señal de progreso o rendimiento.
+                          if (!compact)
+                            AttentionThread(
+                              height: 52,
+                              semanticLabel: S.of(context).threadDescription,
+                            ),
+                          SizedBox(height: compact ? 4 : 24),
+
+                          // Timer circular
+                          TimerDisplay(
+                            duration: state.duration,
+                            remaining: state.remaining,
+                            progress: state.progress,
                           ),
-                          const SizedBox(width: 48), // Placeholder para centrar
+
+                          SizedBox(height: compact ? 4 : 24),
+
+                          // Mensaje motivacional
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              state is TimerPaused
+                                  ? S.of(context).motivPaused
+                                  : S.of(context).sessionGentlePrompt,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(
+                                    color: context.palette.textSecondary,
+                                    height: 1.5,
+                                  ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-
-                    const SizedBox(height: 12),
-
-                    // El hilo da presencia visual sin convertir la sesión en
-                    // una señal de progreso o rendimiento.
-                    AttentionThread(
-                      height: 52,
-                      semanticLabel: S.of(context).threadDescription,
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Timer circular
-                    TimerDisplay(
-                      duration: state.duration,
-                      remaining: state.remaining,
-                      progress: state.progress,
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // Mensaje motivacional
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
-                        state is TimerPaused
-                            ? S.of(context).motivPaused
-                            : S.of(context).sessionGentlePrompt,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: context.palette.textSecondary,
-                          height: 1.5,
-                        ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 8,
                       ),
+                      child: _buildControls(context, state),
                     ),
-
-                    const SizedBox(height: 32),
-
-                    // Controles
-                    _buildControls(context, state),
-
-                    const SizedBox(height: 28),
                   ],
                 );
               },
@@ -162,8 +182,10 @@ class _SessionState extends State<_MeditationPageContent>
     final timerBloc = context.read<TimerBloc>();
 
     if (state is TimerRunning) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 24,
+        runSpacing: 12,
         children: [
           // Botón de pausar
           _ControlButton(
@@ -171,7 +193,7 @@ class _SessionState extends State<_MeditationPageContent>
             label: S.of(context).pause,
             onPressed: () => _pauseSession(context, timerBloc, state),
           ),
-          const SizedBox(width: 24),
+
           // Botón de cancelar
           _ControlButton(
             icon: Icons.stop_rounded,
@@ -182,8 +204,10 @@ class _SessionState extends State<_MeditationPageContent>
         ],
       );
     } else if (state is TimerPaused) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 24,
+        runSpacing: 12,
         children: [
           // Botón de reanudar
           _ControlButton(
@@ -191,7 +215,7 @@ class _SessionState extends State<_MeditationPageContent>
             label: S.of(context).resume,
             onPressed: () => _resumeSession(context, timerBloc, state),
           ),
-          const SizedBox(width: 24),
+
           // Botón de cancelar
           _ControlButton(
             icon: Icons.stop_rounded,
@@ -314,17 +338,21 @@ class _ControlButton extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: buttonColor.withValues(alpha: 0.2),
-          shape: const CircleBorder(),
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: const CircleBorder(),
-            child: Container(
-              width: 72,
-              height: 72,
-              alignment: Alignment.center,
-              child: Icon(icon, size: 36, color: buttonColor),
+        Semantics(
+          button: true,
+          label: label,
+          child: Material(
+            color: buttonColor.withValues(alpha: 0.2),
+            shape: const CircleBorder(),
+            child: InkWell(
+              onTap: onPressed,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: 72,
+                height: 72,
+                alignment: Alignment.center,
+                child: Icon(icon, size: 36, color: buttonColor),
+              ),
             ),
           ),
         ),

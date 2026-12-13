@@ -23,28 +23,32 @@ class DurationPicker extends StatelessWidget {
     return Column(
       children: [
         // Valor actual centrado y prominente
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              '$selectedMinutes',
-              style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                fontWeight: FontWeight.w200,
-                fontSize: 72,
-                color: context.palette.textPrimary,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '$selectedMinutes',
+                style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                  fontWeight: FontWeight.w200,
+                  fontSize: 72,
+                  color: context.palette.textPrimary,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              S.of(context).minutesShort,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: context.palette.textMuted,
-                fontWeight: FontWeight.w400,
+              const SizedBox(width: 6),
+              Text(
+                S.of(context).minutesShort,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: context.palette.textMuted,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 6),
         Text(
@@ -57,21 +61,32 @@ class DurationPicker extends StatelessWidget {
         const SizedBox(height: 16),
 
         // Presets rápidos; el selector completo aparece bajo demanda.
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 4,
-          runSpacing: 6,
-          children: [5, 10, 15, 20, 30, 60].map((minutes) {
-            final isSelected = selectedMinutes == minutes;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _PresetChip(
-                minutes: minutes,
-                isSelected: isSelected,
-                onTap: () => onChanged(minutes),
-              ),
+        LayoutBuilder(
+          builder: (context, box) {
+            final count =
+                box.maxWidth >= 332 &&
+                    MediaQuery.textScalerOf(context).scale(13) <= 20
+                ? 6
+                : 3;
+            final width =
+                (box.maxWidth.clamp(0, 420) - (count - 1) * 4) / count;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              runSpacing: 6,
+              children: [5, 10, 15, 20, 30, 60].map((minutes) {
+                final isSelected = selectedMinutes == minutes;
+                return SizedBox(
+                  width: width,
+                  child: _PresetChip(
+                    minutes: minutes,
+                    isSelected: isSelected,
+                    onTap: () => onChanged(minutes),
+                  ),
+                );
+              }).toList(),
             );
-          }).toList(),
+          },
         ),
         TextButton(
           onPressed: () async {
@@ -108,6 +123,7 @@ class _CustomDurationDialogState extends State<_CustomDurationDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(S.of(context).chooseDuration),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -165,7 +181,7 @@ class _PresetChip extends StatelessWidget {
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             decoration: BoxDecoration(
               color: isSelected
@@ -175,6 +191,7 @@ class _PresetChip extends StatelessWidget {
             ),
             child: Text(
               '$minutes',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: isSelected
                     ? Theme.of(context).colorScheme.onPrimary

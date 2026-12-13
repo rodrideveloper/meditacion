@@ -120,7 +120,9 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
                   children: [
-                    const AttentionThread(height: 96),
+                    AttentionThread(
+                      height: MediaQuery.sizeOf(context).height < 760 ? 48 : 96,
+                    ),
 
                     const SizedBox(height: 32),
 
@@ -152,43 +154,22 @@ class _AlarmFullScreenPageState extends State<AlarmFullScreenPage> {
 
                     const SizedBox(height: 40),
 
-                    // Botón de detener
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 64,
-                        child: ElevatedButton(
-                          onPressed: _stopAlarm,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: context.palette.primary,
-                            foregroundColor: Theme.of(
-                              context,
-                            ).colorScheme.onPrimary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(32),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.stop_rounded, size: 28),
-                              const SizedBox(width: 12),
-                              Text(
-                                S.of(context).stopAlarm,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1,
-                                ),
-                              ),
-                            ],
-                          ),
+                    FilledButton.icon(
+                      onPressed: _stopAlarm,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: context.palette.primary,
+                        minimumSize: const Size(0, 60),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 12,
                         ),
                       ),
+                      icon: const Icon(Icons.stop_rounded, size: 26),
+                      label: Text(
+                        S.of(context).stopAlarm,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-
                     const SizedBox(height: 32),
                   ],
                 ),

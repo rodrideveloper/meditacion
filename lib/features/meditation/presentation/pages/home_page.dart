@@ -160,107 +160,119 @@ class _PracticeState extends State<_PracticePage> {
           }
           if (state is! MeditationReady) return const SizedBox.shrink();
           final bloc = context.read<MeditationBloc>();
+          final enlarged = MediaQuery.textScalerOf(context).scale(16) > 23;
+          final compact = MediaQuery.sizeOf(context).height < 760;
+          void settings() => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) =>
+                  BlocProvider.value(value: bloc, child: const SettingsPage()),
+            ),
+          );
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
-              child: CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-                    sliver: SliverList.list(
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'volver',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    fontFamily: 'Newsreader',
-                                    fontSize: 25,
-                                    letterSpacing: -1,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            compact ? 2 : 12,
+                            20,
+                            20,
+                          ),
+                          sliver: SliverList.list(
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'volver',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(
+                                          fontFamily: 'Newsreader',
+                                          fontSize: 29,
+                                          letterSpacing: -1,
+                                        ),
                                   ),
-                            ),
-                            const Spacer(),
-                            IconButton(
-                              tooltip: S.of(context).settingsTitle,
-                              icon: Icon(
-                                Icons.tune,
-                                color: context.palette.textSecondary,
+                                  const Spacer(),
+                                  IconButton(
+                                    tooltip: S.of(context).settingsTitle,
+                                    icon: Icon(
+                                      Icons.tune,
+                                      color: context.palette.textSecondary,
+                                    ),
+                                    onPressed: settings,
+                                  ),
+                                ],
                               ),
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => BlocProvider.value(
-                                    value: bloc,
-                                    child: const SettingsPage(),
+                              SizedBox(height: compact ? 4 : 22),
+                              if (!enlarged)
+                                Text(
+                                  S.of(context).homeGreeting,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(
+                                        fontFamily: 'Newsreader',
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                ),
+                              const SizedBox(height: 6),
+                              Text(
+                                S.of(context).homeSubtitle,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              SizedBox(height: compact ? 4 : 24),
+                              if (!enlarged)
+                                AttentionThread(
+                                  height: compact ? 28 : 72,
+                                  semanticLabel: S
+                                      .of(context)
+                                      .threadDescription,
+                                ),
+                              SizedBox(height: compact ? 4 : 18),
+                              DurationPicker(
+                                selectedMinutes: state.durationMinutes,
+                                onChanged: (minutes) =>
+                                    bloc.add(ChangeDurationEvent(minutes)),
+                              ),
+                              const SizedBox(height: 4),
+                              Center(
+                                child: TextButton.icon(
+                                  onPressed: settings,
+                                  icon: const Icon(
+                                    Icons.notifications_none_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    '${S.of(context).soundSummary} · ${S.of(context).soundName(state.selectedSound.id)}',
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
-                        Text(
-                          S.of(context).homeGreeting,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                fontFamily: 'Newsreader',
-                                fontSize: 32,
-                                fontWeight: FontWeight.w400,
-                              ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          S.of(context).homeSubtitle,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: 24),
-                        AttentionThread(
-                          height: 72,
-                          semanticLabel: S.of(context).threadDescription,
-                        ),
-                        const SizedBox(height: 18),
-                        DurationPicker(
-                          selectedMinutes: state.durationMinutes,
-                          onChanged: (minutes) =>
-                              bloc.add(ChangeDurationEvent(minutes)),
-                        ),
-                        const SizedBox(height: 4),
-                        Semantics(
-                          label:
-                              '${S.of(context).soundSummary}: '
-                              '${S.of(context).soundName(state.selectedSound.id)}',
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.notifications_none_rounded,
-                                size: 18,
-                                color: context.palette.textMuted,
-                              ),
-                              const SizedBox(width: 8),
+                              const SizedBox(height: 20),
                               Text(
-                                '${S.of(context).soundSummary} · '
-                                '${S.of(context).soundName(state.selectedSound.id)}',
-                                style: Theme.of(context).textTheme.bodyMedium,
+                                S.of(context).gentleReturn,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(fontStyle: FontStyle.italic),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 32),
-                        Center(
-                          child: MeditationButton(
-                            isActive: false,
-                            onPressed: () => _start(bloc),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          S.of(context).gentleReturn,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontStyle: FontStyle.italic),
-                        ),
                       ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                    child: MeditationButton(
+                      isActive: false,
+                      onPressed: () => _start(bloc),
                     ),
                   ),
                 ],

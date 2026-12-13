@@ -78,8 +78,8 @@ class AppStrings {
   );
   String get homeGreeting => _t('This time is yours.', 'Este rato es tuyo.');
   String get homeSubtitle => _t(
-    'A place to return to what you are doing.',
-    'Un lugar para volver a lo que estás haciendo.',
+    'Choose how long you’d like to practice.',
+    'Elegí cuánto tiempo querés practicar.',
   );
   String get gentleReturn => _t(
     'Getting distracted is part of it. Gently return.',
@@ -111,7 +111,7 @@ class AppStrings {
       _t('Reminder after two days away', 'Aviso tras dos días sin practicar');
   String get streakAlerts =>
       _t('Consecutive day alerts', 'Avisos de días consecutivos');
-  String get reminder => _t('Reminder', 'Recordatorio');
+  String get reminder => _t('Daily reminder', 'Recordatorio diario');
 
   // ────────────────────────────────────────────────────────────
   //  Duration picker
@@ -191,12 +191,12 @@ class AppStrings {
   //  Alarm fullscreen page
   // ────────────────────────────────────────────────────────────
   String get meditationCompleted =>
-      _t('🧘 Meditation Completed', '🧘 Meditación Completada');
+      _t('Practice complete', 'Práctica terminada');
   String get meditationCompletedBody => _t(
     'Thank you for making this time for yourself.',
     'Gracias por hacerte este espacio.',
   );
-  String get stopAlarm => _t('Silence bell', 'Silenciar campana');
+  String get stopAlarm => _t('Silence alarm', 'Silenciar alarma');
   String get orSwipeToStop => _t('or swipe to stop', 'o desliza para detener');
   String get swipe => _t('Swipe →', 'Desliza →');
 

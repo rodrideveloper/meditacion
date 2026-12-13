@@ -81,7 +81,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(S.of(context).alarmVolume),
+                    title: Text(
+                      '${S.of(context).alarmVolume} · ${(state.alarmVolume * 100).round()}%',
+                    ),
                     subtitle: Slider(
                       value: state.alarmVolume,
                       min: 0,
@@ -106,12 +108,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(S.of(context).languageLabel),
-                    trailing: TextButton(
-                      onPressed: () => getIt<LocaleProvider>().toggle(),
-                      child: Text(
-                        getIt<LocaleProvider>().locale == AppLocale.es
-                            ? 'Español · ES'
-                            : 'English · EN',
+                    subtitle: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => getIt<LocaleProvider>().toggle(),
+                        child: Text(
+                          getIt<LocaleProvider>().locale == AppLocale.es
+                              ? 'Español · ES'
+                              : 'English · EN',
+                        ),
                       ),
                     ),
                   ),
@@ -141,7 +146,8 @@ class _AppearanceSetting extends StatelessWidget {
       builder: (context, _) => ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(S.of(context).appearanceLabel),
-        trailing: DropdownButton<ThemeMode>(
+        subtitle: DropdownButton<ThemeMode>(
+          isExpanded: true,
           value: appearance.mode,
           onChanged: (mode) {
             if (mode != null) {
@@ -237,6 +243,15 @@ class _ReminderSettingsState extends State<_ReminderSettings> {
         value: enabled,
         onChanged: _busy ? null : _setEnabled,
       ),
+      if (enabled)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(S.of(context).reminderTime),
+          trailing: TextButton(
+            onPressed: _busy ? null : _pickTime,
+            child: Text(time.format(context)),
+          ),
+        ),
       SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
         title: Text(S.of(context).inactivity),
@@ -259,15 +274,6 @@ class _ReminderSettingsState extends State<_ReminderSettings> {
                 () => service.setStreakNotificationsEnabled(value),
               ),
       ),
-      if (enabled)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(S.of(context).reminderTime),
-          trailing: TextButton(
-            onPressed: _busy ? null : _pickTime,
-            child: Text(time.format(context)),
-          ),
-        ),
     ],
   );
 }

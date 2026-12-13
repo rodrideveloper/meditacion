@@ -36,24 +36,32 @@ class TimerDisplay extends StatelessWidget {
             ),
           ),
           // Tiempo restante
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _formatTime(remaining),
-                style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  fontWeight: FontWeight.w200,
-                  letterSpacing: 2,
-                ),
+          Padding(
+            padding: const EdgeInsets.all(26),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _formatTime(remaining),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontWeight: FontWeight.w200,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    S.of(context).remaining,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: context.palette.textMuted,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                S.of(context).remaining,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: context.palette.textMuted,
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),

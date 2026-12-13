@@ -30,6 +30,7 @@ class MeditationApp extends StatefulWidget {
 }
 
 class _MeditationAppState extends State<MeditationApp> {
+  final SessionCompletion _completion = getIt<SessionCompletion>();
   final LocaleProvider _localeProvider = getIt<LocaleProvider>();
   final AppearanceController _appearance = getIt<AppearanceController>();
 
@@ -38,7 +39,7 @@ class _MeditationAppState extends State<MeditationApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      getIt<SessionCompletion>().attach((sound) {
+      _completion.attach((sound) {
         navigatorKey.currentState!.pushNamedAndRemoveUntil(
           '/alarm',
           (_) => false,
@@ -52,7 +53,7 @@ class _MeditationAppState extends State<MeditationApp> {
 
   @override
   void dispose() {
-    getIt<SessionCompletion>().showAlarm = null;
+    _completion.showAlarm = null;
     _localeProvider.removeListener(_onLocaleChanged);
     _appearance.removeListener(_onLocaleChanged);
     super.dispose();

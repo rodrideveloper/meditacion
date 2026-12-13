@@ -19,58 +19,58 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final entries = _history.getHistory();
     final dateFmt = DateFormat('dd/MM/yyyy');
     final timeFmt = DateFormat('HH:mm');
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.of(context).history),
+        title: Text(S.of(context).journeyTab),
         backgroundColor: Colors.transparent,
         actions: [
-          IconButton(
-            tooltip: S.of(context).clearHistory,
-            icon: Icon(Icons.delete_outline),
-            onPressed: () async {
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: context.palette.surface,
-                  title: Text(S.of(context).clearHistory),
-                  content: Text(S.of(context).clearHistoryConfirm),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: Text(S.of(context).cancel),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: Text(S.of(context).delete),
-                    ),
-                  ],
-                ),
-              );
+          if (entries.isNotEmpty)
+            IconButton(
+              tooltip: S.of(context).clearHistory,
+              icon: Icon(Icons.delete_outline),
+              onPressed: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    backgroundColor: context.palette.surface,
+                    title: Text(S.of(context).clearHistory),
+                    content: Text(S.of(context).clearHistoryConfirm),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: Text(S.of(context).cancel),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: Text(S.of(context).delete),
+                      ),
+                    ],
+                  ),
+                );
 
-              if (ok == true) {
-                await _history.clearHistory();
-                if (mounted) setState(() {});
-              }
-            },
-          ),
+                if (ok == true) {
+                  await _history.clearHistory();
+                  if (mounted) setState(() {});
+                }
+              },
+            ),
         ],
       ),
-      extendBodyBehindAppBar: true,
+
       body: Container(
         color: context.palette.background,
         child: SafeArea(
           child: Builder(
             builder: (_) {
-              final entries = _history.getHistory();
-
               if (entries.isEmpty) {
                 return Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
-                    child: Padding(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
